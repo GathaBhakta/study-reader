@@ -19,8 +19,6 @@ html,body{margin:0;height:100%;background:#F0F0F3}
 *{box-sizing:border-box}
 ::selection{background:rgba(60,90,200,.28)}
 [data-textlayer] span{position:absolute;color:transparent;white-space:pre;transform-origin:0 0;line-height:1;font-family:'DM Sans',sans-serif;cursor:text}
-[data-textlayer] .endOfContent{display:block;position:absolute;inset:100% 0 0;z-index:0;cursor:default;user-select:none}
-[data-textlayer] .endOfContent.active{top:0}
 [data-linkhover="true"],[data-linkhover="true"] *{cursor:pointer!important}
 a{color:#36425F}
 a:hover{color:#2B2A55}
@@ -235,7 +233,7 @@ textarea::placeholder,input::placeholder{color:#5A5872}
     <div style="flex:1;min-width:0;position:relative;display:flex;flex-direction:column">
       <div ref="{{ scrollRef }}" onScroll="{{ onScroll }}" style="flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable both-edges;background:var(--desk)">
         <div style="width:{{ wrapW }}px;height:{{ wrapH }}px;margin:24px auto 120px;overflow:hidden;filter:{{ docFilter }}">
-          <div ref="{{ stageRef }}" onPointerDown="{{ onStageDown }}" onPointerUp="{{ onStageUp }}" onPointerMove="{{ onStageMove }}" onPointerLeave="{{ onStageLeave }}" data-linkhover="{{ linkAttr }}" style="width:{{ stageW }}px;height:{{ stageH }}px;position:relative;transform:scale({{ zoom }});transform-origin:0 0;user-select:{{ userSelect }};cursor:{{ stageCursor }}">
+          <div ref="{{ stageRef }}" onPointerDown="{{ onStageDown }}" onMouseDown="{{ onStageMouseDown }}" onPointerUp="{{ onStageUp }}" onPointerMove="{{ onStageMove }}" onPointerLeave="{{ onStageLeave }}" data-linkhover="{{ linkAttr }}" style="width:{{ stageW }}px;height:{{ stageH }}px;position:relative;transform:scale({{ zoom }});transform-origin:0 0;user-select:{{ userSelect }};cursor:{{ stageCursor }}">
 
             <sc-for list="{{ pages }}" as="pg">
               <div data-page="{{ pg.n }}" style="position:absolute;left:{{ pg.x }}px;top:{{ pg.y }}px;width:816px;height:{{ pg.h }}px;background:#FFFFFF;border-radius:4px;box-shadow:0 1px 2px rgba(43,42,85,.05),0 10px 30px rgba(43,42,85,.06);overflow:hidden">
@@ -833,7 +831,7 @@ class Component extends DCLogic {
     vw: window.innerWidth, barPadL: 16, barPadR: 16, barCols: 'minmax(0,1fr) auto minmax(0,1fr)', font: prefs.font || 'sans', fontMenu: false, theme: prefs.theme === 'light' || prefs.theme === 'dark' ? prefs.theme : 'system', sysDark: !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)
   };
   stageRef = React.createRef(); scrollRef = React.createRef(); liveRef = React.createRef(); sigCanvasRef = React.createRef(); searchInputRef = React.createRef(); renameRef = React.createRef(); fileRef = React.createRef(); barRef = React.createRef(); clusterRef = React.createRef(); rightRef = React.createRef(); leftColRef = React.createRef();
-  hist = []; fut = []; bmp = {}; words = {}; srcs = {}; thumbs = {}; rs = {}; links = {}; vps = null; layerEnds = new Map();
+  hist = []; fut = []; bmp = {}; words = {}; srcs = {}; thumbs = {}; rs = {}; links = {}; vps = null; popd = {}; painting = {}; wantText = new Set();
 
   get L() { const s = this.state, c = s.coverSep !== false, nt = s.anno.stickies.some(x => x.anchor), l = this._L; if (!l || l.view !== s.view || l.cover !== c || l.notes !== nt || l.np !== NP || l.v !== HSV) this._L = layout(s.view, c, nt); return this._L; }
   tagOf(id) { const t = this.state.tags.find(x => x.id === id); if (!t) return id === null ? PLAIN : { ...PLAIN, id }; return { ...t, ...PAL[t.pal] }; }
@@ -847,7 +845,7 @@ class Component extends DCLogic {
       // narrowing past a breakpoint folds the side panels so the page always keeps room
       if (vw < 1180 && pv >= 1180 && this.state.right) up.right = false;
       if (vw < 900 && pv >= 900 && this.state.left) up.left = null;
-      this.setState({ vw, ...up }); this.sharpen();
+      this.setState({ vw, ...up }); this.syncPages();
     };
     window.addEventListener('resize', this.onResize);
     setTimeout(() => this.measureBar(), 120);
@@ -856,7 +854,6 @@ class Component extends DCLogic {
     if (window.innerWidth < 900) this.setState({ left: null });
     setTimeout(() => this.fit(), 60);
     this.hookShell();
-    this.hookSelection();
     this.onKey = e => this.handleKey(e);
     this.onDocDown = e => {
       if (e.target.closest && e.target.closest('[data-keep]')) return;
@@ -872,7 +869,7 @@ class Component extends DCLogic {
     const sc = this.scrollRef.current; if (sc) sc.removeEventListener('wheel', this.onWheel);
     clearTimeout(this.alertT); clearTimeout(this.toastT); clearTimeout(this.refitT);
     this.unhookShell && this.unhookShell();
-    document.removeEventListener('selectionchange', this.onSel); clearTimeout(this.shT);
+    clearTimeout(this.shT); this.endSel && this.endSel();
     this.mq && this.mq.removeEventListener('change', this.onScheme);
   }
   // ---------- desktop shell: drag-and-drop, "open with", window title, flush on close ----------
@@ -923,7 +920,8 @@ class Component extends DCLogic {
     const s = this.state, ps = ps0 || this._prev || s; this._prev = s;
     if (ps.fileName !== s.fileName || ps.docId !== s.docId) document.title = s.docId && s.fileName ? s.fileName + '.pdf — Study Reader' : 'Study Reader';
     if (ps.page !== s.page || ps.zoom !== s.zoom || ps.left !== s.left || ps.right !== s.right || ps.view !== s.view || ps.coverSep !== s.coverSep || ps.vw !== s.vw || ps.numPages !== s.numPages) this.queueMeasure();
-    if (ps.zoom !== s.zoom || ps.view !== s.view || ps.coverSep !== s.coverSep || ps.numPages !== s.numPages) this.sharpen();
+    if (ps.zoom !== s.zoom || ps.view !== s.view || ps.coverSep !== s.coverSep || ps.numPages !== s.numPages) this.syncPages();
+    if (ps.left !== s.left || ps.docId !== s.docId) this.ensureThumbs();
     if (ps.anno !== s.anno) { const hn = s.anno.stickies.some(x => x.anchor); if (hn !== this._hn) { this._hn = hn; this.refit(); } }
     if (ps.anno !== s.anno || ps.tags !== s.tags || ps.savedSigs !== s.savedSigs || ps.prot !== s.prot || ps.fileName !== s.fileName) {
       clearTimeout(this.saveT); this.saveT = setTimeout(() => this.persist(), 400);
@@ -978,7 +976,7 @@ class Component extends DCLogic {
       if (gen !== this.gen) return;
       NP = doc.numPages; HS = {}; vps.forEach((v, i) => { HS[i + 1] = v.h; }); HSV++;
       this.bmp = {}; this.words = {}; this.thumbs = {}; this.hist = []; this.fut = []; this.doc = doc;
-      this.rs = {}; this.links = {}; this.vps = vps; this.layerEnds.clear(); this.renderDoneGen = -1;
+      this.rs = {}; this.links = {}; this.vps = vps; this.renderDoneGen = -1;
       for (let n = 1; n <= 2000; n++) { const l = this.layerEl(n); if (!l) break; l.textContent = ''; }
       let saved = null; try { saved = JSON.parse(localStorage.getItem(keyFor(id)) || 'null'); } catch (e) {}
       const cur = this.state.tabs.map(t => t.id === this.state.docId ? { ...t, name: this.state.fileName } : t);
@@ -1054,26 +1052,53 @@ class Component extends DCLogic {
     const off = await this.offscreen(n, r); if (!off || gen !== this.gen) return null;
     const c = this.canvasEl(n); if (!c) return null;
     c.width = off.width; c.height = off.height; c.getContext('2d').drawImage(off, 0, 0);
-    this.bmp[n] = c; this.rs[n] = r; return c;
+    this.rs[n] = r; return c;
   }
-  sharpen() { clearTimeout(this.shT); this.shT = setTimeout(() => this.doSharpen(), 140); }
-  async doSharpen() {
+  release(n) { const c = this.canvasEl(n); if (c) { c.width = 1; c.height = 1; } this.rs[n] = 0; }
+  populate(n) { const el = this.layerEl(n); if (!el || !this.words[n]) return; this.buildLayer(n, this.words[n]); this.popd[n] = true; }
+  depopulate(n) { const el = this.layerEl(n); if (el) el.textContent = ''; this.popd[n] = false; }
+  setWords(n, words) { this.words[n] = words; if (this.wantText && this.wantText.has(n)) this.populate(n); }
+  syncPages() { clearTimeout(this.shT); this.shT = setTimeout(() => this.doSync(), 0); }
+  async doSync() {
     const gen = this.gen; if (!this.vps || !NP) return;
-    const tok = this.shTok = (this.shTok || 0) + 1, vis = this.visiblePages(0.6), page = this.state.page, set = new Set(vis);
-    vis.sort((a, b) => Math.abs(a - page) - Math.abs(b - page));
-    for (const n of vis) {
-      if (gen !== this.gen || tok !== this.shTok) return;
+    const tok = this.syncTok = (this.syncTok || 0) + 1, vis = this.visiblePages(0.15), near = this.visiblePages(1), far = new Set(this.visiblePages(2.5)), page = this.state.page;
+    // text layers: near pages, plus every page between a drag's anchor and the pointer so the selection range stays intact
+    const text = new Set(near);
+    if (this.sd) { const lo = Math.min(this.sd.a.page, ...vis), hi = Math.max(this.sd.a.page, ...vis); for (let n = lo; n <= hi; n++) text.add(n); }
+    this.wantText = text;
+    text.forEach(n => { if (this.words[n] && !this.popd[n]) this.populate(n); });
+    Object.keys(this.popd).forEach(k => { if (this.popd[k] && !text.has(+k)) this.depopulate(+k); });
+    // bitmaps: current page first, then outward; far pages give their memory back
+    near.sort((a, b) => Math.abs(a - page) - Math.abs(b - page));
+    for (const n of near) {
+      if (gen !== this.gen || tok !== this.syncTok) return;
       const target = this.targetRS(n), cur = this.rs[n] || 0;
-      if (!cur) continue; // not painted yet: the main render loop will get to it
-      if (cur < target * 0.94 || cur > target * 1.7) await this.paint(n, target, gen);
+      if ((cur && cur >= target * 0.94 && cur <= target * 1.7) || this.painting[n]) continue;
+      this.painting[n] = true;
+      try { await this.paint(n, target, gen); } finally { this.painting[n] = false; }
     }
-    // pages that scrolled far away drop back to a light bitmap to keep memory bounded
-    for (let n = 1; n <= NP; n++) if (!set.has(n) && (this.rs[n] || 0) > 1.25) this.shrink(n);
+    for (let n = 1; n <= NP; n++) if (this.rs[n] && !far.has(n)) this.release(n);
   }
-  shrink(n) {
-    const c = this.canvasEl(n); if (!c || !c.width) return;
-    const w = PW, h = Math.round(c.height * w / c.width), tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
-    tmp.getContext('2d').drawImage(c, 0, 0, w, h); c.width = w; c.height = h; c.getContext('2d').drawImage(tmp, 0, 0); this.rs[n] = 1;
+  // thumbnails render lazily (nearest the current page first) and only while the panel is open
+  ensureThumbs() {
+    if (this.state.left !== 'thumbs' || !this.vps || this.thumbBusy) return;
+    this.thumbBusy = true; const gen = this.gen;
+    (async () => {
+      try {
+        const page = this.state.page, order = Array.from({ length: NP }, (_, k) => k + 1).sort((a, b) => Math.abs(a - page) - Math.abs(b - page));
+        let last = 0;
+        for (const n of order) {
+          if (gen !== this.gen || this.state.left !== 'thumbs') break;
+          if (this.thumbs[n]) continue;
+          const off = await this.offscreen(n, 0.45); if (!off || gen !== this.gen) break;
+          this.thumbs[n] = off.toDataURL('image/jpeg', 0.82);
+          const now = performance.now();
+          if (now - last > 250) { last = now; this.setState(st => ({ thumbV: (st.thumbV || 0) + 1 })); }
+          await new Promise(r => setTimeout(r, 16));
+        }
+        this.setState(st => ({ thumbV: (st.thumbV || 0) + 1 }));
+      } finally { this.thumbBusy = false; if (gen !== this.gen) setTimeout(() => this.ensureThumbs(), 0); }
+    })();
   }
 
   // ---------- links: PDF link annotations, followed on a plain click so text selection stays free ----------
@@ -1117,53 +1142,76 @@ class Component extends DCLogic {
     if (k.url) window.open(k.url); else this.goPage(k.page);
     return true;
   }
-  // ---------- selection guard (the pdf.js technique): keeps drags from collapsing in the gaps between text runs ----------
-  hookSelection() {
-    let prev = null;
-    this.onSel = () => {
-      const sel = document.getSelection(), ends = this.layerEnds;
-      if (!sel || sel.rangeCount === 0) { ends.forEach(el => el.classList.remove('active')); prev = null; return; }
-      const active = new Set();
-      for (let i = 0; i < sel.rangeCount; i++) { const r = sel.getRangeAt(i); for (const l of ends.keys()) if (!active.has(l) && r.intersectsNode(l)) active.add(l); }
-      ends.forEach((el, l) => el.classList.toggle('active', active.has(l)));
-      try {
-        const range = sel.getRangeAt(0);
-        const modifyStart = prev && (range.compareBoundaryPoints(Range.END_TO_END, prev) === 0 || range.compareBoundaryPoints(Range.START_TO_END, prev) === 0);
-        let anchor = modifyStart ? range.startContainer : range.endContainer;
-        if (anchor.nodeType === Node.TEXT_NODE) anchor = anchor.parentNode;
-        if (!modifyStart && range.endOffset === 0) { do { while (!anchor.previousSibling) anchor = anchor.parentNode; anchor = anchor.previousSibling; } while (!anchor.childNodes.length); }
-        const layer = anchor.parentElement && anchor.parentElement.closest('[data-textlayer]'), end = layer && ends.get(layer);
-        if (end && anchor !== end) anchor.parentElement.insertBefore(end, modifyStart ? anchor : anchor.nextSibling);
-        prev = range.cloneRange();
-      } catch (e) { prev = null; }
-    };
-    document.addEventListener('selectionchange', this.onSel);
+  // ---------- selection: our own word-snapped drag, so it never depends on how the browser treats gaps in a PDF text layer ----------
+  wordAt(e) {
+    const [x, y] = this.pt(e), loc = this.toLocal(x, y), ws = this.words[loc.page]; if (!ws || !ws.length) return null;
+    let best = -1, bd = Infinity;
+    for (let i = 0; i < ws.length; i++) {
+      const w = ws[i], dx = Math.max(w[1] - loc.x, 0, loc.x - w[1] - w[3]), dy = Math.max(w[2] - loc.y, 0, loc.y - w[2] - w[4]), d = dy * dy * 4 + dx * dx;
+      if (d < bd) { bd = d; best = i; }
+    }
+    return best < 0 ? null : { page: loc.page, i: best };
   }
+  wordNode(p) { const l = this.layerEl(p.page), sp = l && l.querySelectorAll('span')[p.i]; return sp ? sp.firstChild : null; }
+  applySel(a, f) {
+    const na = this.wordNode(a), nf = this.wordNode(f), sel = window.getSelection(); if (!na || !nf || !sel) return;
+    if (a.page < f.page || (a.page === f.page && a.i <= f.i)) sel.setBaseAndExtent(na, 0, nf, nf.data.length);
+    else sel.setBaseAndExtent(na, na.data.length, nf, 0);
+  }
+  selectable(e) {
+    const t = this.state.tool;
+    return (t === 'select' || t === 'highlight') && e.button === 0 && !!NP && !this.state.locked && !(e.target.closest && e.target.closest('[data-pop],input,textarea,button,a'));
+  }
+  // double click selects a word, triple click the whole line
+  onStageMouseDown = e => {
+    if (!this.selectable(e)) return;
+    e.preventDefault(); // stop the browser starting its own, letter-level selection
+    if (e.detail < 2) return;
+    const w = this.wordAt(e); if (!w) return;
+    const ws = this.words[w.page], cur = ws[w.i];
+    if (e.detail === 2) { this.applySel(w, w); return; }
+    const same = ws.map((x, i) => [x, i]).filter(([x]) => Math.abs(x[2] - cur[2]) < Math.max(3, cur[4] * 0.5)).map(([, i]) => i);
+    this.applySel({ page: w.page, i: Math.min(...same) }, { page: w.page, i: Math.max(...same) });
+  };
+  beginSel(e) {
+    if (!this.selectable(e) || e.pointerType === 'touch') return;
+    const a = this.wordAt(e); window.getSelection().removeAllRanges(); if (!a) return;
+    this.endSel();
+    this.sd = { a, x: e.clientX, y: e.clientY, moved: false, last: e };
+    window.addEventListener('pointermove', this.onSelMove); window.addEventListener('pointerup', this.endSel); window.addEventListener('pointercancel', this.endSel);
+  }
+  onSelMove = e => {
+    const d = this.sd; if (!d) return;
+    if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 4) return;
+    d.moved = true; d.last = e;
+    const f = this.wordAt(e); if (f) this.applySel(d.a, f);
+    // drag past the top/bottom edge to scroll while selecting
+    const sc = this.scrollRef.current, r = sc.getBoundingClientRect();
+    d.vel = e.clientY < r.top + 36 ? -(r.top + 36 - e.clientY) / 2 : e.clientY > r.bottom - 36 ? (e.clientY - (r.bottom - 36)) / 2 : 0;
+    d.vel = Math.max(-30, Math.min(30, d.vel));
+    if (d.vel && !this.sdT) this.sdT = setInterval(() => { const s = this.sd; if (!s || !s.vel) return; sc.scrollTop += s.vel; const g = this.wordAt(s.last); if (g) this.applySel(s.a, g); }, 16);
+  };
+  endSel = () => {
+    window.removeEventListener('pointermove', this.onSelMove); window.removeEventListener('pointerup', this.endSel); window.removeEventListener('pointercancel', this.endSel);
+    clearInterval(this.sdT); this.sdT = null; this.sd = null;
+  };
   async renderPages(vps, id, gen) {
     const ok = id === 'default' ? OCR_KEY : OCR_KEY + ':' + id; let cache = {};
     try { cache = JSON.parse(localStorage.getItem(ok) || '{}'); } catch (e) {}
     const need = [], Util = this.pdfjs.Util;
-    const first = this.visiblePages(0.6), order = [...first, ...Array.from({ length: vps.length }, (_, k) => k + 1).filter(n => !first.includes(n))];
-    let done = 0;
-    for (const i of order) {
+    this.popd = {}; this.painting = {}; this.wantText = new Set();
+    this.syncPages(); // paint what is on screen straight away; the loop below only reads text
+    for (let i = 1; i <= vps.length; i++) {
       if (gen !== this.gen) return;
       const { p, w1 } = vps[i - 1];
-      // pages near the viewport render at their on-screen pixel size; the rest stay light until scrolled to
-      const c = await this.paint(i, this.visiblePages(0.6).includes(i) ? this.targetRS(i) : 1, gen);
-      if (gen !== this.gen) return;
-      if (!c) continue;
-      try { const th = document.createElement('canvas'); th.width = 240; th.height = Math.round(240 * c.height / c.width); th.getContext('2d').drawImage(c, 0, 0, th.width, th.height); this.thumbs[i] = th.toDataURL('image/jpeg', 0.82); } catch (e) {}
-      // batch UI updates so a long document doesn't re-render the whole reader once per page
-      const now = performance.now();
-      done++;
-      if (now - (this.lastStatusAt || 0) > 160 || done === vps.length) { this.lastStatusAt = now; this.setState(st => ({ pdfStatus: `Rendering page ${done} of ${vps.length}…`, thumbV: (st.thumbV || 0) + 1 })); }
       const tc = await p.getTextContent(), vp1 = p.getViewport({ scale: PW / w1 });
-      if (tc.items.some(it => it.str.trim())) this.buildLayer(i, this.toWords(tc.items, vp1, Util));
-      else if (cache[i]) this.buildLayer(i, cache[i]);
+      if (tc.items.some(it => it.str.trim())) this.setWords(i, this.toWords(tc.items, vp1, Util));
+      else if (cache[i]) this.setWords(i, cache[i]);
       else need.push([i]);
       this.loadLinks(i, p, vp1);
+      const now = performance.now();
+      if (now - (this.lastStatusAt || 0) > 250 || i === vps.length) { this.lastStatusAt = now; this.setState({ pdfStatus: `Reading page ${i} of ${vps.length}…` }); await new Promise(r => setTimeout(r, 0)); }
     }
-    this.renderDoneGen = gen; this.sharpen();
     if (need.length) {
       this.setState({ pdfStatus: 'Reading text from scanned pages…' });
       await new Promise((res, rej) => { if (window.Tesseract) return res(); const s = document.createElement('script'); s.src = VENDOR + 'tesseract/tesseract.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
@@ -1178,7 +1226,7 @@ class Component extends DCLogic {
           return [w.text, +(w.bbox.x0 / k).toFixed(1), +(lb.y0 / k).toFixed(1), +((w.bbox.x1 - w.bbox.x0) / k).toFixed(1), +((lb.y1 - lb.y0) / k).toFixed(1)];
         });
         cache[i] = words; try { localStorage.setItem(ok, JSON.stringify(cache)); } catch (e) {}
-        this.buildLayer(i, words);
+        this.setWords(i, words);
       }
       await worker.terminate();
     }
@@ -1229,7 +1277,7 @@ class Component extends DCLogic {
   closeAll() {
     this.gen = (this.gen || 0) + 1; NP = 0; HS = {}; HSV++;
     this.bmp = {}; this.words = {}; this.thumbs = {}; this.hist = []; this.fut = []; this.doc = null; this.loadingDoc = false;
-    this.rs = {}; this.links = {}; this.vps = null; this.layerEnds.clear(); this.renderDoneGen = -1;
+    this.rs = {}; this.links = {}; this.vps = null; this.renderDoneGen = -1; this.popd = {}; this.painting = {}; this.wantText = new Set();
     this.setState({ tabs: [], docId: null, numPages: 0, fileName: '', page: 1, pageInput: '1', toc: [], anno: EMPTY, savedAnno: EMPTY, manualAt: null, prot: { ...PROT0 }, locked: false, pdfStatus: '', tool: 'select', selMenu: null, activeHl: null, selSig: null, tagPick: null, search: { q: '', hits: [], idx: 0 }, searchOpen: false });
   }
   pickFile = () => { this.setState({ fileMenu: false }); const el = this.fileRef.current; if (el) el.click(); };
@@ -1244,36 +1292,19 @@ class Component extends DCLogic {
   };
   canvasEl(n) { return this.stageRef.current && this.stageRef.current.querySelector(`[data-canvas="${n}"]`); }
   layerEl(n) { return this.stageRef.current && this.stageRef.current.querySelector(`[data-textlayer="${n}"]`); }
-  repaint() {
-    for (let n = 1; n <= NP; n++) {
-      const c = this.canvasEl(n), b = this.bmp[n];
-      if (c && b && c !== b) { c.width = b.width; c.height = b.height; c.getContext('2d').drawImage(b, 0, 0); this.bmp[n] = c; }
-      const l = this.layerEl(n); if (l && this.words[n] && !l.querySelector('span')) this.buildLayer(n, this.words[n]);
-    }
-  }
+  repaint() { this.syncPages(); }
   buildLayer(n, words) {
     this.words[n] = words;
     const el = this.layerEl(n); if (!el) return;
     const ctx = this.mctx || (this.mctx = document.createElement('canvas').getContext('2d'));
     el.textContent = '';
     words.forEach(([t, x, y, w, hh], i) => {
-      const sp = document.createElement('span'); sp.textContent = t;
+      // the trailing space lives inside the span: it keeps copied text readable and fills the gap to the next word
+      const sp = document.createElement('span'); sp.textContent = t + ' ';
       ctx.font = `${hh}px 'DM Sans', sans-serif`; const mw = ctx.measureText(t).width || 1;
       sp.style.cssText = `left:${x}px;top:${y}px;font-size:${hh}px;transform:scaleX(${(w / mw).toFixed(3)})`;
-      el.appendChild(sp); if (i < words.length - 1) el.appendChild(document.createTextNode(' '));
+      el.appendChild(sp);
     });
-    const end = document.createElement('div'); end.className = 'endOfContent'; el.appendChild(end); this.layerEnds.set(el, end);
-  }
-  pageIndex(page) {
-    const el = this.layerEl(page); if (!el) return null;
-    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [], starts = []; let n, str = '';
-    while ((n = w.nextNode())) { nodes.push(n); starts.push(str.length); str += n.data; }
-    return { nodes, starts, str, low: str.toLowerCase() };
-  }
-  rangeAt(ix, i, len) {
-    const loc = off => { let k = ix.starts.length - 1; while (k > 0 && ix.starts[k] > off) k--; return [ix.nodes[k], off - ix.starts[k]]; };
-    const [a, ao] = loc(i), [b, bo] = loc(i + len);
-    const r = document.createRange(); r.setStart(a, Math.min(ao, a.data.length)); r.setEnd(b, Math.min(bo, b.data.length)); return r;
   }
 
   // ---------- geometry (annotations are stored page-relative) ----------
@@ -1299,7 +1330,6 @@ class Component extends DCLogic {
     });
     return out.map(r => ({ x: +r.x.toFixed(1), y: +r.y.toFixed(1), w: +r.w.toFixed(1), h: +r.h.toFixed(1) }));
   }
-  findRange(page, needle) { const ix = this.pageIndex(page); if (!ix) return null; const i = ix.low.indexOf(needle.toLowerCase()); return i < 0 ? null : this.rangeAt(ix, i, needle.length); }
   scrollTo(page, y, smooth = true) {
     const sc = this.scrollRef.current, wrap = this.stageRef.current && this.stageRef.current.parentElement; if (!sc || !wrap) return;
     const p = this.L.pos[page] || { y: 0 };
@@ -1365,6 +1395,7 @@ class Component extends DCLogic {
     this.downPt = [e.clientX, e.clientY];
     if (e.target.closest && e.target.closest('[data-pop]')) return;
     if (this.state.selMenu || this.state.activeHl || this.state.selSig) this.setState({ selMenu: null, activeHl: null, selSig: null });
+    this.beginSel(e);
   };
   onStageUp = e => {
     if (e && this.followLink(e)) return;
@@ -1457,19 +1488,23 @@ class Component extends DCLogic {
   };
 
   // ---------- search ----------
+  searchPage(p, ql) {
+    const ws = this.words[p]; if (!ws || !ws.length) return [];
+    let str = ''; const starts = [];
+    ws.forEach(w => { starts.push(str.length); str += w[0] + ' '; });
+    const low = str.toLowerCase(), at = off => { let k = starts.length - 1; while (k > 0 && starts[k] > off) k--; return k; }, out = [];
+    for (let i = low.indexOf(ql); i >= 0; i = low.indexOf(ql, i + ql.length)) {
+      const end = i + ql.length, a = at(i), b = at(Math.max(i, end - 1)), rects = [];
+      for (let k = a; k <= b; k++) { const w = ws[k], l = rects[rects.length - 1]; if (l && Math.abs(l.y - w[2]) < w[4] * 0.5) l.w = w[1] + w[3] - l.x; else rects.push({ x: w[1], y: w[2], w: w[3], h: w[4] }); }
+      out.push({ rects, before: str.slice(Math.max(0, i - 36), i), match: str.slice(i, end), after: str.slice(end, end + 46) });
+    }
+    return out;
+  }
   runSearch(q) {
     const hits = [];
     if (q.trim().length >= 2) {
-      const ql = q.toLowerCase();
-      for (let p = 1; p <= NP && hits.length < 200; p++) {
-        const ix = this.pageIndex(p); if (!ix) continue;
-        let i = ix.low.indexOf(ql);
-        while (i >= 0 && hits.length < 200) {
-          const rects = this.rangeRects(this.rangeAt(ix, i, q.length), p);
-          if (rects.length) hits.push({ id: uid(), page: p, rects, before: ix.str.slice(Math.max(0, i - 36), i), match: ix.str.slice(i, i + q.length), after: ix.str.slice(i + q.length, i + q.length + 46) });
-          i = ix.low.indexOf(ql, i + q.length);
-        }
-      }
+      const ql = q.trim().toLowerCase();
+      for (let p = 1; p <= NP && hits.length < 200; p++) this.searchPage(p, ql).forEach(h => { if (hits.length < 200) hits.push({ id: uid(), page: p, ...h }); });
     }
     this.setState(s => ({ search: { ...s.search, hits, idx: 0 } }));
     if (hits.length) this.scrollTo(hits[0].page, hits[0].rects[0].y);
@@ -1812,10 +1847,10 @@ class Component extends DCLogic {
         const y = (sc.scrollTop - wrap.offsetTop + sc.clientHeight * 0.35) / this.state.zoom, LL = this.L;
         let p = 1; for (const r of LL.rows) { if (LL.pos[r[0]].y <= y) p = r[0]; else break; }
         if (p !== this.state.page) this.setState({ page: p, pageInput: String(p) });
-        this.sharpen();
+        this.syncPages();
       },
       scrollRef: this.scrollRef, stageRef: this.stageRef, liveRef: this.liveRef, sigCanvasRef: this.sigCanvasRef, searchInputRef: this.searchInputRef,
-      onStageDown: this.onStageDown, onStageUp: this.onStageUp, onStageMove: this.onStageMove, onStageLeave: this.onStageLeave, linkAttr: s.linkHover ? 'true' : 'false', hasLinkTip: !!s.linkTip, linkTip: s.linkTip || { x: 0, y: 0, w: 0, h: 0, label: '', pos: 'bottom:6px', origin: 'left bottom' },
+      onStageDown: this.onStageDown, onStageMouseDown: this.onStageMouseDown, onStageUp: this.onStageUp, onStageMove: this.onStageMove, onStageLeave: this.onStageLeave, linkAttr: s.linkHover ? 'true' : 'false', hasLinkTip: !!s.linkTip, linkTip: s.linkTip || { x: 0, y: 0, w: 0, h: 0, label: '', pos: 'bottom:6px', origin: 'left bottom' },
       userSelect: s.tool === 'select' || s.tool === 'highlight' ? 'text' : 'none', stageCursor: s.tool === 'highlight' ? 'text' : s.linkHover ? 'pointer' : 'auto',
       docFilter: s.locked ? 'blur(14px)' : 'none',
       hlRects, searchRects, links, strokes, stickies, texts, sigs,
