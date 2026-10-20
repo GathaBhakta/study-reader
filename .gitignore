@@ -2,3 +2,4 @@ node_modules/
 dist/
 app/vendor/
 app/fonts.css
+dist-next/
