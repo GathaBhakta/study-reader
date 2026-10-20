@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'">
+<title>Study Reader</title>
+<link rel="stylesheet" href="./fonts.css">
+<style>x-dc{display:none!important}html,body{margin:0;height:100%;background:#F0F0F3}@media (prefers-color-scheme:dark){html,body{background:#111118}}</style>
+<script src="./vendor/react.production.min.js"></script>
+<script src="./vendor/react-dom.production.min.js"></script>
+<script src="./boot.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+html,body{margin:0;height:100%;background:#F0F0F3}
+*{box-sizing:border-box}
+::selection{background:rgba(60,90,200,.28)}
+[data-textlayer] span{position:absolute;color:transparent;white-space:pre;transform-origin:0 0;line-height:1;font-family:sans-serif;cursor:text}
+a{color:#36425F}
+a:hover{color:#2B2A55}
+button{font:inherit;color:inherit}
+input,textarea{font:inherit;color:inherit}
+textarea{resize:none}
+textarea::placeholder,input::placeholder{color:#5A5872}
+@keyframes shakeA{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@keyframes shakeB{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+[data-theme="light"]{--surface:#FFFFFF;--text:#2B2A55;--text-2:#3E3B5E;--text-3:#5A5872;--line:#D6D6DE;--line-2:#E2E2E8;--line-3:#B9BCC8;--fill:#F0F0F3;--fill-2:#F7F7F9;--sel:#E6E8EE;--desk:#E9E9EE;--ink:#2B2A55;--on-ink:#FFFFFF;--ink-hover:#3D3C6E;--off:#7C7A90;--danger:#7A2E45;--danger-bg:#F7E6EA;color-scheme:light}
+[data-theme="dark"]{--surface:#1B1B26;--text:#ECECF4;--text-2:#C4C4D4;--text-3:#A3A3B8;--line:#34344A;--line-2:#2A2A3C;--line-3:#4A4A62;--fill:#262636;--fill-2:#222231;--sel:#34344C;--desk:#111118;--ink:#E4E4F2;--on-ink:#1B1B26;--ink-hover:#FFFFFF;--off:#5C5C74;--danger:#F2A7BC;--danger-bg:#3A2230;color-scheme:dark}
+[data-theme] textarea::placeholder,[data-theme] input::placeholder{color:var(--text-3)}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" style="height:100vh;display:flex;flex-direction:column;font-family:{{ fUi }};font-size:13px;color:var(--text);background:var(--surface);overflow:hidden;position:relative">
+
+  <div role="tablist" style="flex:none;height:40px;display:flex;align-items:stretch;gap:0;padding:0;background:var(--fill);border-bottom:1px solid var(--line);overflow-x:auto;position:relative;z-index:31">
+    <sc-for list="{{ tabs }}" as="ft">
+      <div role="tab" aria-selected="{{ ft.on }}" onClick="{{ ft.onClick }}" title="{{ ft.name }}.pdf" style="height:40px;min-width:144px;max-width:248px;flex:0 1 auto;display:flex;align-items:center;gap:8px;padding:0 8px 0 16px;border-right:1px solid var(--line);border-bottom:1px solid {{ ft.border }};margin-bottom:-1px;background:{{ ft.bg }};color:{{ ft.color }};cursor:pointer;font-size:12.5px;font-weight:{{ ft.fw }}" style-hover="color:var(--text)">
+        <svg width="16" height="16" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M13 3.5H8.5a3 3 0 00-3 3v11a3 3 0 003 3h7a3 3 0 003-3V9z" fill="currentColor" fill-opacity=".14"></path><path d="M13 3.5V7a2 2 0 002 2h3.5"></path><path d="M9 13h6M9 16.5h4"></path></svg>
+        <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ ft.name }}</span>
+        <sc-if value="{{ ft.closable }}">
+          <button onClick="{{ ft.onClose }}" title="Close tab" style="width:26px;height:26px;flex:none;border:0;border-radius:8px;background:transparent;cursor:pointer;display:grid;place-items:center;color:var(--text-2)" style-hover="background:var(--sel)"><svg width="14" height="14" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M7 7l10 10M17 7L7 17"></path></svg></button>
+        </sc-if>
+      </div>
+    </sc-for>
+    <button onClick="{{ pickFile }}" title="Open another PDF (Ctrl O)" style="width:32px;height:32px;flex:none;align-self:center;margin:0 8px;border:0;border-radius:9px;background:transparent;cursor:pointer;display:grid;place-items:center;color:var(--text-2)" style-hover="background:var(--sel)"><svg width="18" height="18" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 6.5v11M6.5 12h11"></path></svg></button>
+  </div>
+
+  <div ref="{{ barRef }}" style="min-height:56px;flex:none;display:grid;grid-template-columns:{{ barCols }};align-items:center;column-gap:16px;padding-top:8px;padding-bottom:8px;padding-left:{{ barPadL }}px;padding-right:{{ barPadR }}px;background:var(--surface);border-bottom:1px solid var(--line);position:relative;z-index:30">
+    <div ref="{{ leftColRef }}" style="min-width:0;display:flex;align-items:center;gap:8px">
+    <sc-if value="{{ showFileCol }}">
+    <div style="display:flex;flex-direction:column;min-width:0;flex:0 1 auto;overflow:hidden">
+      <div title="{{ fileName }}.pdf" style="font-family:{{ fDisplay }};font-size:16px;font-weight:500;white-space:nowrap;max-width:340px;overflow:hidden;text-overflow:ellipsis">{{ fileName }}<span style="color:var(--text-3);font-weight:400">.pdf</span></div>
+      <div style="font-size:11px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px">
+        <sc-if value="{{ dirty }}"><span style="width:6px;height:6px;border-radius:50%;background:#A08A3E;flex:none"></span></sc-if>
+        {{ savedLabel }}
+      </div>
+    </div>
+    </sc-if>
+    <div style="flex:1 1 0;min-width:0"></div>
+    <div style="display:flex;align-items:center;gap:2px;background:var(--fill);border-radius:12px;padding:2px;flex:none">
+      <button onClick="{{ zoomOut }}" title="Zoom out (Ctrl −)" style="width:32px;height:32px;border:0;border-radius:9px;background:transparent;cursor:pointer;display:grid;place-items:center" style-hover="background:var(--surface)"><svg width="20" height="20" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round"><path d="M6.5 12h11"></path></svg></button>
+      <button onClick="{{ zoomFit }}" title="Fit to width" style="min-width:50px;height:32px;border:0;border-radius:9px;background:transparent;cursor:pointer;font-size:12px" style-hover="background:var(--surface)">{{ zoomLabel }}</button>
+      <button onClick="{{ zoomIn }}" title="Zoom in (Ctrl +)" style="width:32px;height:32px;border:0;border-radius:9px;background:transparent;cursor:pointer;display:grid;place-items:center" style-hover="background:var(--surface)"><svg width="20" height="20" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round"><path d="M12 6.5v11M6.5 12h11"></path></svg></button>
+    </div>
+    </div>
+
+    <div ref="{{ clusterRef }}" style="display:flex;align-items:center">
+    <div style="display:flex;align-items:center;gap:2px;background:var(--fill);border-radius:12px;padding:2px;flex:none">
+      <button onClick="{{ prevPage }}" title="Previous page" style="width:32px;height:32px;border:0;border-radius:9px;background:transparent;cursor:pointer;display:grid;place-items:center" style-hover="background:var(--surface)"><svg width="20" height="20" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M14.5 6.5L9 12l5.5 5.5"></path></svg></button>
+      <input value="{{ pageInput }}" onChange="{{ onPageInput }}" onKeyDown="{{ onPageKey }}" onBlur="{{ onPageBlur }}" aria-label="Page" style="width:36px;height:28px;border:1px solid var(--line);border-radius:8px;background:var(--surface);text-align:center;font-size:13px;outline:none">
+      <span style="color:var(--text-2);padding:0 4px;font-size:12px;white-space:nowrap">of {{ numPages }}</span>
+      <button onClick="{{ nextPage }}" title="Next page" style="width:32px;height:32px;border:0;border-radius:9px;background:transparent;cursor:pointer;display:grid;place-items:center" style-hover="background:var(--surface)"><svg width="20" height="20" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M9.5 6.5L15 12l-5.5 5.5"></path></svg></button>
+    </div>
+    </div>
+
+    <div ref="{{ rightRef }}" style="min-width:0;display:flex;align-items:center;gap:8px">
+    <div style="display:flex;align-items:center;gap:2px;background:var(--fill);border-radius:12px;padding:2px;flex:none">
+      <button onClick="{{ viewSingle }}" title="Single page" style="width:32px;height:32px;border:0;border-radius:9px;background:{{ viewBg.single }};cursor:pointer;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><rect x="6" y="3.5" width="12" height="17" rx="3.5" fill="currentColor" fill-opacity=".14"></rect><path d="M9.5 8.5h5M9.5 12h5M9.5 15.5h3"></path></svg></button>
+      <button onClick="{{ viewSpread }}" title="Two-page spread" style="width:32px;height:32px;border:0;border-radius:9px;background:{{ viewBg.spread }};cursor:pointer;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M12 6.5C10 5 7.5 4.5 4.5 4.75A1 1 0 003.5 5.75v11.5a1 1 0 001.05 1c2.95-.2 5.45.3 7.45 1.75 2-1.45 4.5-1.95 7.45-1.75a1 1 0 001.05-1V5.75a1 1 0 00-1-1C16.5 4.5 14 5 12 6.5z" fill="currentColor" fill-opacity=".14"></path><path d="M12 6.5v13"></path></svg></button>
+      <sc-if value="{{ isSpread }}">
+        <button onClick="{{ toggleCoverSep }}" title="Show the cover page on its own" style="height:32px;display:flex;align-items:center;gap:7px;padding:0 10px 0 8px;border:0;border-radius:9px;background:transparent;cursor:pointer;font-size:12px;white-space:nowrap" style-hover="background:var(--surface)">
+          <span style="width:16px;height:16px;flex:none;border-radius:4px;border:1.5px solid var(--text);background:{{ coverBoxBg }};color:var(--on-ink);display:grid;place-items:center"><sc-if value="{{ coverSep }}"><svg width="12" height="12" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="M6 12.5l4 4 8-9"></path></svg></sc-if></span>
+          Cover separate
+        </button>
+      </sc-if>
+    </div>
+    <div style="flex:1 1 0;min-width:0"></div>
+
+    <div data-keep="1" style="position:relative;flex:0 1 260px;min-width:{{ searchMin }}px">
+      <div style="height:36px;display:flex;align-items:center;gap:6px;padding:0 4px 0 10px;border:1px solid {{ searchBorder }};border-radius:10px;background:var(--fill-2)">
+        <svg width="18" height="18" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path></svg>
+        <input ref="{{ searchInputRef }}" value="{{ searchQ }}" onChange="{{ onSearch }}" onKeyDown="{{ onSearchKey }}" onFocus="{{ openSearch }}" placeholder="Search document" aria-label="Search document" style="flex:1;min-width:0;height:32px;border:0;background:transparent;outline:none;font-size:13px">
+        <sc-if value="{{ hasQ }}">
+          <span style="font-family:{{ fMono }};font-size:11px;color:var(--text-2);white-space:nowrap">{{ searchShort }}</span>
+          <button onClick="{{ clearSearch }}" title="Clear" style="width:26px;height:26px;border:0;border-radius:7px;background:transparent;cursor:pointer;display:grid;place-items:center" style-hover="background:var(--sel)"><svg width="14" height="14" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"><path d="M7 7l10 10M17 7L7 17"></path></svg></button>
+        </sc-if>
+      </div>
+      <sc-if value="{{ searchOpen }}">
+        <div style="position:absolute;right:0;top:42px;width:360px;max-width:calc(100vw - 24px);max-height:440px;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(43,42,85,.08);z-index:70;overflow:hidden">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 12px;border-bottom:1px solid var(--line-2);color:var(--text-2);font-size:12px">
+            <span>{{ searchCount }}</span>
+            <div style="display:flex;gap:4px">
+              <button onClick="{{ searchPrev }}" title="Previous (Shift Enter)" style="width:30px;height:30px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;display:grid;place-items:center"><svg width="16" height="16" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M7 14l5-5 5 5"></path></svg></button>
+              <button onClick="{{ searchNext }}" title="Next (Enter)" style="width:30px;height:30px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;display:grid;place-items:center"><svg width="16" height="16" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M7 10l5 5 5-5"></path></svg></button>
+            </div>
+          </div>
+          <div style="flex:1;overflow:auto;padding:6px;display:flex;flex-direction:column;gap:2px">
+            <sc-for list="{{ searchHits }}" as="sh">
+              <button onClick="{{ sh.onClick }}" style="text-align:left;border:0;border-radius:8px;background:{{ sh.bg }};padding:8px 10px;cursor:pointer;font-size:12.5px;line-height:1.5" style-hover="background:var(--fill)">
+                <div style="font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);margin-bottom:2px">p. {{ sh.num }}</div>
+                <span style="color:var(--text-2)">…{{ sh.before }}</span><span style="background:#F2E3B8;color:var(--text);border-radius:3px;padding:0 1px">{{ sh.match }}</span><span style="color:var(--text-2)">{{ sh.after }}…</span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+
+    <sc-if value="{{ protOn }}">
+      <div data-keep="1" style="position:relative;flex:none">
+        <button onClick="{{ toggleLockMenu }}" title="Protected · {{ protEnc }}" style="height:36px;display:flex;align-items:center;gap:6px;padding:0 10px;border:1px solid #C3D2B4;border-radius:10px;background:#EEF3E8;cursor:pointer;font-size:12px">
+          <svg width="20" height="20" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><rect x="5" y="10" width="14" height="10" rx="3.5"></rect><path d="M8.5 10V7.5a3.5 3.5 0 017 0V10"></path><path d="M12 14v2"></path></svg>
+          <span style="white-space:nowrap">Protected</span>
+        </button>
+        <sc-if value="{{ lockMenu }}">
+          <div style="position:absolute;right:0;top:44px;width:260px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 12px 32px rgba(43,42,85,.08);display:flex;flex-direction:column;gap:10px;z-index:70">
+            <div style="font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)">Permissions · {{ protEnc }}</div>
+            <div style="display:flex;flex-direction:column;gap:6px;font-size:12.5px">
+              <div style="display:flex;justify-content:space-between"><span>Printing</span><span style="color:var(--text-2)">{{ permPrint }}</span></div>
+              <div style="display:flex;justify-content:space-between"><span>Copying text</span><span style="color:var(--text-2)">{{ permCopy }}</span></div>
+              <div style="display:flex;justify-content:space-between"><span>Annotating & signing</span><span style="color:var(--text-2)">{{ permAnno }}</span></div>
+            </div>
+            <div style="height:1px;background:var(--line)"></div>
+            <div style="display:flex;gap:8px">
+              <button onClick="{{ lockNow }}" style="flex:1;height:36px;border:0;border-radius:10px;background:var(--ink);color:var(--on-ink);cursor:pointer">Lock now</button>
+              <button onClick="{{ removeProt }}" style="flex:1;height:36px;border:1px solid var(--line);border-radius:10px;background:transparent;cursor:pointer">Remove</button>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+    <sc-if value="{{ protOff }}">
+      <button onClick="{{ openProtect }}" title="Password-protect this PDF" style="width:36px;height:36px;flex:none;border:1px solid var(--line);border-radius:10px;background:transparent;cursor:pointer;display:grid;place-items:center" style-hover="background:var(--fill)"><svg width="20" height="20" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><rect x="5" y="10" width="14" height="10" rx="3.5"></rect><path d="M8.5 10V7.5a3.5 3.5 0 017 0V10"></path><path d="M12 14v2"></path></svg></button>
+    </sc-if>
+    <button onClick="{{ openSign }}" style="height:36px;display:flex;align-items:center;gap:6px;padding:0 12px 0 10px;border:0;border-radius:10px;background:var(--ink);color:var(--on-ink);cursor:pointer;font-size:12.5px;flex:none" style-hover="background:var(--ink-hover)">
+      <svg width="20" height="20" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M4 16c2.5-7 5-10 6.5-8.5S9 14 11 14s2.5-4 4.5-4 1.5 3 4.5 2.5"></path><path d="M4 19.5h16"></path></svg>
+      <sc-if value="{{ wideBar }}"><span style="white-space:nowrap">Fill & sign</span></sc-if>
+    </button>
+    <button onClick="{{ cycleTheme }}" title="{{ themeTitle }}" aria-label="{{ themeTitle }}" style="width:36px;height:36px;flex:none;border:1px solid var(--line);border-radius:10px;background:transparent;cursor:pointer;display:grid;place-items:center" style-hover="background:var(--fill)">
+      <sc-if value="{{ themeIsSystem }}"><svg width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><rect x="3.5" y="4.5" width="17" height="11.5" rx="3" fill="currentColor" fill-opacity=".14"></rect><path d="M9 20h6M12 16v4"></path></svg></sc-if>
+      <sc-if value="{{ themeIsLight }}"><svg width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="4" fill="currentColor" fill-opacity=".14"></circle><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6L18 18M18 6l-1.4 1.4M7.4 16.6L6 18"></path></svg></sc-if>
+      <sc-if value="{{ themeIsDark }}"><svg width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M19 14.5A7.5 7.5 0 019.5 5a7.5 7.5 0 109.5 9.5z" fill="currentColor" fill-opacity=".14"></path></svg></sc-if>
+    </button>
+    <div data-keep="1" style="position:relative;flex:none">
+      <button onClick="{{ toggleFontMenu }}" title="Display" aria-haspopup="menu" aria-expanded="{{ fontMenu }}" style="height:36px;display:flex;align-items:center;gap:8px;padding:0 8px 0 10px;border:1px solid var(--line);border-radius:10px;background:{{ fontBtnBg }};cursor:pointer;font-size:12.5px;white-space:nowrap" style-hover="background:var(--fill)">
+        <span style="font-size:15px;line-height:1"><span style="font-family:{{ curFontA }}">A</span><span style="font-family:{{ curFontB }}">a</span></span>
+        <span>{{ curFontShort }}</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M7 10l5 5 5-5"></path></svg>
+      </button>
+      <sc-if value="{{ fontMenu }}">
+        <div role="menu" style="position:absolute;right:0;top:44px;width:264px;z-index:70;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(43,42,85,.1);display:flex;flex-direction:column;gap:2px">
+          <div style="font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);padding:8px 10px 4px">Typeface</div>
+          <sc-for list="{{ fontOpts }}" as="fo">
+            <button role="menuitemradio" aria-checked="{{ fo.on }}" onClick="{{ fo.onClick }}" style="min-height:44px;display:flex;align-items:center;gap:12px;padding:6px 10px;border:0;border-radius:10px;background:{{ fo.bg }};cursor:pointer;text-align:left" style-hover="background:var(--fill)">
+              <span style="width:28px;font-size:17px;line-height:1;flex:none"><span style="font-family:{{ fo.ffA }}">A</span><span style="font-family:{{ fo.ffB }}">a</span></span>
+              <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:13px">{{ fo.short }}</span><span style="font-size:11.5px;color:var(--text-2)">{{ fo.desc }}</span></span>
+              <sc-if value="{{ fo.on }}"><svg width="16" height="16" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M6 12.5l4 4 8-9"></path></svg></sc-if>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+    <button onClick="{{ toggleRight }}" title="Notes" style="height:36px;flex:none;display:flex;align-items:center;gap:6px;padding:0 12px 0 9px;border:0;border-radius:10px;background:{{ rightBtnBg }};cursor:pointer;font-size:12.5px;font-weight:500"><svg width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M6 5.5A2 2 0 018 3.5h9.5a1 1 0 011 1v15a1 1 0 01-1 1H8a2 2 0 01-2-2z" fill="currentColor" fill-opacity=".14"></path><path d="M6 17.5a2 2 0 012-2h10.5M10 7.5h5M10 10.5h3.5"></path></svg><sc-if value="{{ wideBar }}"><span>Notes</span></sc-if></button>
+    </div>
+  </div>
+
+  <div style="flex:1;min-height:0;display:flex">
+
+    <div style="width:72px;flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px;background:var(--surface);border-right:1px solid var(--line)">
+      <button onClick="{{ toggleFileMenu }}" title="File" style="width:56px;height:56px;border:0;border-radius:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:500;line-height:1;background:{{ fileMenuBg }}"><svg width="22" height="22" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M13 3.5H8.5a3 3 0 00-3 3v11a3 3 0 003 3h7a3 3 0 003-3V9z" fill="currentColor" fill-opacity=".14"></path><path d="M13 3.5V7a2 2 0 002 2h3.5"></path></svg><span>File</span></button>
+      <input type="file" accept="application/pdf,.pdf" ref="{{ fileRef }}" onChange="{{ onOpenFile }}" style="display:none">
+      <button onClick="{{ tabThumbs }}" title="Thumbnails" style="width:56px;height:56px;border:0;border-radius:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10.5px;font-weight:500;line-height:1;background:{{ tabBg.thumbs }}"><svg width="22" height="22" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><rect x="4" y="4" width="7" height="7" rx="2" fill="currentColor" fill-opacity=".14"></rect><rect x="13" y="4" width="7" height="7" rx="2" fill="currentColor" fill-opacity=".14"></rect><rect x="4" y="13" width="7" height="7" rx="2" fill="currentColor" fill-opacity=".14"></rect><rect x="13" y="13" width="7" height="7" rx="2" fill="currentColor" fill-opacity=".14"></rect></svg><span style="letter-spacing:-.01em">Thumbnails</span></button>
+      <button onClick="{{ tabToc }}" title="Contents" style="width:56px;height:56px;border:0;border-radius:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:500;line-height:1;background:{{ tabBg.toc }}"><svg width="22" height="22" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><rect x="4" y="4" width="16" height="16" rx="4.5" fill="currentColor" fill-opacity=".14"></rect><path d="M8 9h8M8 12.5h8M8 16h5"></path></svg><span>Contents</span></button>
+    </div>
+
+    <sc-if value="{{ leftOpen }}">
+      <div style="width:280px;flex:none;display:flex;flex-direction:column;background:var(--surface);border-right:1px solid var(--line);min-height:0;overflow:hidden">
+        <div style="padding:12px 8px 8px 16px;display:flex;align-items:center;justify-content:space-between">
+          <div style="font-family:{{ fDisplay }};font-size:18px">{{ leftTitle }}</div>
+          <button onClick="{{ closeLeft }}" title="Close panel" style="width:30px;height:30px;border:0;border-radius:8px;background:transparent;cursor:pointer;display:grid;place-items:center;color:var(--text-2)" style-hover="background:var(--fill)"><svg width="18" height="18" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M14.5 6.5L9 12l5.5 5.5"></path></svg></button>
+        </div>
+        <sc-if value="{{ isFile }}">
+          <div style="flex:1;overflow:auto;padding:0 8px 16px;display:flex;flex-direction:column;gap:4px">
+            <sc-if value="{{ hasDoc }}"><div style="margin:0 8px 8px;padding:16px;border-radius:16px;background:var(--fill-2);border:1px solid var(--line-2)">
+              <div style="font-family:{{ fDisplay }};font-size:15px;line-height:1.35;word-break:break-word">{{ fileName }}.pdf</div>
+              <div style="font-size:12px;color:var(--text-2);margin-top:4px">{{ numPages }} pages · {{ savedLabel }}</div>
+            </div></sc-if>
+            <button onClick="{{ pickFile }}" style="height:48px;display:flex;align-items:center;gap:12px;padding:0 8px;border:0;border-radius:12px;background:transparent;cursor:pointer;font-size:13.5px;text-align:left" style-hover="background:var(--fill)"><svg width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M3.5 8a2.5 2.5 0 012.5-2.5h3.6l2 2H18a2.5 2.5 0 012.5 2.5v6.5A2.5 2.5 0 0118 19H6a2.5 2.5 0 01-2.5-2.5z" fill="currentColor" fill-opacity=".14"></path></svg><span style="flex:1">Open PDF…</span><span style="font-family:{{ fMono }};font-size:11px;color:var(--text-2)">Ctrl O</span></button>
+            <sc-if value="{{ hasDoc }}"><div style="height:1px;background:var(--line-2);margin:4px 8px"></div>
+            <button onClick="{{ menuSave }}" style="height:48px;display:flex;align-items:center;gap:12px;padding:0 8px;border:0;border-radius:12px;background:transparent;cursor:pointer;font-size:13.5px;text-align:left" style-hover="background:var(--fill)"><svg width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M5 8a3 3 0 013-3h7.5L19 8.5V16a3 3 0 01-3 3H8a3 3 0 01-3-3z" fill="currentColor" fill-opacity=".14"></path><path d="M9 5v3.5h5.5V5M9 19v-4.5h6V19"></path></svg><span style="flex:1">Save</span><span style="font-family:{{ fMono }};font-size:11px;color:var(--text-2)">Ctrl S</span></button>
+            <button onClick="{{ menuSaveAs }}" style="height:48px;display:flex;align-items:center;gap:12px;padding:0 8px;border:0;border-radius:12px;background:transparent;cursor:pointer;font-size:13.5px;text-align:left" style-hover="background:var(--fill)"><svg width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M13 3.5H8.5a3 3 0 00-3 3v11a3 3 0 003 3h7a3 3 0 003-3V9z" fill="currentColor" fill-opacity=".14"></path><path d="M13 3.5V7a2 2 0 002 2h3.5"></path><path d="M12 11.5v5M9.5 14h5"></path></svg><span style="flex:1">Save as…</span><span style="font-family:{{ fMono }};font-size:11px;color:var(--text-2)">Ctrl ⇧ S</span></button>
+            <button onClick="{{ menuExport }}" style="height:48px;display:flex;align-items:center;gap:12px;padding:0 8px;border:0;border-radius:12px;background:transparent;cursor:pointer;font-size:13.5px;text-align:left" style-hover="background:var(--fill)"><svg width="20" height="20" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M5 13.5v3A3.5 3.5 0 008.5 20h7a3.5 3.5 0 003.5-3.5v-3" fill="currentColor" fill-opacity=".14"></path><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"></path></svg><span style="flex:1">Export notes</span><span style="font-family:{{ fMono }};font-size:11px;color:var(--text-2)">.md</span></button></sc-if>
+          </div>
+        </sc-if>
+        <sc-if value="{{ isThumbs }}">
+          <div style="flex:1;overflow:auto;padding:0 16px 24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-content:start">
+            <sc-for list="{{ thumbs }}" as="th">
+              <button onClick="{{ th.onClick }}" title="Page {{ th.n }}" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:0;border:0;background:transparent;cursor:pointer">
+                <div style="width:100%;aspect-ratio:{{ th.ratio }};border-radius:6px;overflow:hidden;background:#FFFFFF;outline:{{ th.ring }};outline-offset:2px;box-shadow:0 1px 2px rgba(43,42,85,.08),0 4px 12px rgba(43,42,85,.06);position:relative">
+                  <sc-if value="{{ th.ready }}">{{ th.img }}</sc-if>
+                  <sc-if value="{{ th.dots }}"><div style="position:absolute;right:6px;bottom:6px;width:8px;height:8px;border-radius:50%;background:#A08A3E;box-shadow:0 0 0 2px #FFFFFF"></div></sc-if>
+                </div>
+                <span style="font-size:12px;color:{{ th.color }};font-weight:{{ th.fw }}">{{ th.n }}</span>
+              </button>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{ isToc }}">
+          <div style="flex:1;overflow:auto;padding:0 16px 16px">
+            <sc-for list="{{ toc }}" as="tc">
+              <button onClick="{{ tc.onClick }}" style="width:100%;display:flex;justify-content:space-between;gap:12px;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:12px 0;cursor:pointer;font-size:13px" style-hover="color:var(--text-2)">
+                <span>{{ tc.label }}</span><span style="color:var(--text-2);font-size:12px">{{ tc.num }}</span>
+              </button>
+            </sc-for>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <div style="flex:1;min-width:0;position:relative;display:flex;flex-direction:column">
+      <div ref="{{ scrollRef }}" onScroll="{{ onScroll }}" style="flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable both-edges;background:var(--desk)">
+        <div style="width:{{ wrapW }}px;height:{{ wrapH }}px;margin:24px auto 120px;overflow:hidden;filter:{{ docFilter }}">
+          <div ref="{{ stageRef }}" onPointerDown="{{ onStageDown }}" onPointerUp="{{ onStageUp }}" style="width:{{ stageW }}px;height:{{ stageH }}px;position:relative;transform:scale({{ zoom }});transform-origin:0 0;user-select:{{ userSelect }};cursor:{{ stageCursor }}">
+
+            <sc-for list="{{ pages }}" as="pg">
+              <div data-page="{{ pg.n }}" style="position:absolute;left:{{ pg.x }}px;top:{{ pg.y }}px;width:816px;height:{{ pg.h }}px;background:#FFFFFF;border-radius:4px;box-shadow:0 1px 2px rgba(43,42,85,.05),0 10px 30px rgba(43,42,85,.06);overflow:hidden">
+                <canvas data-canvas="{{ pg.n }}" style="position:absolute;left:0;top:0;width:100%;height:100%;display:block"></canvas>
+                <div data-textlayer="{{ pg.n }}" style="position:absolute;inset:0;font-size:0;line-height:1"></div>
+              </div>
+            </sc-for>
+
+            <div style="position:absolute;left:0;top:0;width:0;height:0">
+              <sc-for list="{{ hlRects }}" as="r">
+                <div data-pop="1" onClick="{{ r.onClick }}" style="position:absolute;left:{{ r.x }}px;top:{{ r.y }}px;width:{{ r.w }}px;height:{{ r.h }}px;background:{{ r.bg }};border-bottom:{{ r.bb }} solid {{ r.bc }};box-shadow:{{ r.ring }};border-radius:2px;mix-blend-mode:multiply;cursor:pointer;pointer-events:{{ r.pe }}"></div>
+              </sc-for>
+              <sc-for list="{{ searchRects }}" as="r">
+                <div style="position:absolute;left:{{ r.x }}px;top:{{ r.y }}px;width:{{ r.w }}px;height:{{ r.h }}px;background:{{ r.bg }};outline:1.5px solid #C9A64A;border-radius:2px;mix-blend-mode:multiply;pointer-events:none"></div>
+              </sc-for>
+            </div>
+
+            <svg width="{{ stageW }}" height="{{ stageH }}" onPointerDown="{{ inkDown }}" onPointerMove="{{ inkMove }}" onPointerUp="{{ inkUp }}" onPointerCancel="{{ inkUp }}" style="position:absolute;left:0;top:0;pointer-events:{{ inkPE }};touch-action:{{ inkTA }};cursor:{{ inkCursor }};fill:none">
+              <sc-for list="{{ strokes }}" as="k">
+                <path d="{{ k.d }}" style="stroke:{{ k.color }};stroke-width:{{ k.w }};stroke-linecap:round;stroke-linejoin:round;fill:none"></path>
+              </sc-for>
+              <path ref="{{ liveRef }}" d="" style="stroke-linecap:round;stroke-linejoin:round;fill:none"></path>
+            </svg>
+
+            <sc-for list="{{ texts }}" as="tx">
+              <div data-pop="1" style="position:absolute;left:{{ tx.vx }}px;top:{{ tx.vy }}px;display:flex;align-items:flex-start;gap:3px;z-index:12" style-hover="outline:1px dashed #C2C6D0">
+                <div onPointerDown="{{ tx.onDrag }}" title="Drag" style="width:10px;align-self:stretch;cursor:grab;touch-action:none;border-radius:3px;background:repeating-linear-gradient(0deg,#C2C6D0 0 1px,transparent 1px 4px)"></div>
+                <button data-keep="1" onClick="{{ tx.onTag }}" title="Tag: {{ tx.catName }}" style="width:16px;height:16px;margin-top:7px;flex:none;border-radius:50%;border:1.5px solid {{ tx.deep }};background:{{ tx.fill }};padding:0;cursor:pointer"></button>
+                <textarea value="{{ tx.text }}" onChange="{{ tx.onText }}" onFocus="{{ tx.onFocus }}" onBlur="{{ tx.onBlur }}" autoFocus="{{ tx.auto }}" placeholder="Type…" style="field-sizing:content;min-width:120px;max-width:360px;min-height:26px;border:0;outline:none;background:transparent;font-family:{{ fDisplay }};font-size:15px;line-height:1.45;color:{{ tx.color }};padding:2px 4px"></textarea>
+                <button onClick="{{ tx.onDel }}" title="Delete" style="width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:#5A5872;cursor:pointer;display:grid;place-items:center"><svg width="14" height="14" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M7 7l10 10M17 7L7 17"></path></svg></button>
+              </div>
+            </sc-for>
+
+            <sc-for list="{{ sigs }}" as="g">
+              <div data-pop="1" onPointerDown="{{ g.onDrag }}" style="position:absolute;left:{{ g.vx }}px;top:{{ g.vy }}px;width:{{ g.w }}px;padding:6px 8px;border:1.5px dashed {{ g.outline }};border-radius:8px;cursor:move;touch-action:none;z-index:12">
+                <sc-if value="{{ g.isImg }}">{{ g.img }}</sc-if>
+                <sc-if value="{{ g.isType }}">
+                  <div style="font-family:Lora,Georgia,'Times New Roman',serif;font-style:italic;font-size:{{ g.fs }}px;line-height:1.25;color:{{ g.color }};white-space:nowrap">{{ g.text }}</div>
+                </sc-if>
+                <sc-if value="{{ g.hasFoot }}"><div style="border-top:{{ g.footLine }};margin-top:2px;padding-top:3px;font-family:{{ fMono }};font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:#36425F;display:flex;justify-content:space-between;gap:8px;white-space:nowrap"><span>{{ g.label }}</span><span>{{ g.dateLabel }}</span></div></sc-if>
+                <sc-if value="{{ g.sel }}">
+                  <button onPointerDown="{{ g.onDel }}" title="Remove signature" style="position:absolute;right:-12px;top:-12px;width:24px;height:24px;border-radius:50%;border:1px solid #D6D6DE;background:#FFFFFF;cursor:pointer;display:grid;place-items:center"><svg width="14" height="14" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M7 7l10 10M17 7L7 17"></path></svg></button>
+                  <div onPointerDown="{{ g.onResize }}" title="Resize" style="position:absolute;right:-6px;bottom:-6px;width:14px;height:14px;border-radius:4px;background:#FFFFFF;border:1px solid #2B2A55;cursor:nwse-resize"></div>
+                </sc-if>
+              </div>
+            </sc-for>
+
+            <sc-for list="{{ stickies }}" as="st">
+              <div data-pop="1" onMouseEnter="{{ st.onEnter }}" onMouseLeave="{{ st.onLeave }}" style="position:absolute;left:{{ st.vx }}px;top:{{ st.vy }}px;width:210px;background:{{ st.bg }};color:#2B2A55;border:1px solid {{ st.deep }};box-shadow:{{ st.ring }};border-radius:4px;z-index:{{ st.z }}">
+                <div onPointerDown="{{ st.onDrag }}" style="height:32px;display:flex;align-items:center;gap:4px;padding:0 2px 0 6px;cursor:{{ st.cursor }};touch-action:none">
+                  <button data-keep="1" onPointerDown="{{ st.stop }}" onClick="{{ st.onTag }}" title="Change tag" style="flex:1;min-width:0;height:26px;display:flex;align-items:center;gap:6px;border:0;background:transparent;padding:0 4px;border-radius:4px;cursor:pointer;text-align:left" style-hover="background:rgba(255,255,255,.6)">
+                    <span style="width:10px;height:10px;flex:none;border-radius:50%;background:#FFFFFF;border:1.5px solid {{ st.deep }}"></span>
+                    <span style="font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ st.catName }}</span>
+                    <svg width="12" height="12" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M7 10l5 5 5-5"></path></svg>
+                  </button>
+                  <div style="font-size:10.5px;color:#3E3B5E;white-space:nowrap">{{ st.pageLabel }}</div>
+                  <button onPointerDown="{{ st.stop }}" onClick="{{ st.onToggle }}" title="Collapse" style="width:24px;height:24px;border:0;background:transparent;cursor:pointer;display:grid;place-items:center;color:#3E3B5E"><sc-if value="{{ st.open }}"><svg width="16" height="16" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M7 14l5-5 5 5"></path></svg></sc-if><sc-if value="{{ st.closed }}"><svg width="16" height="16" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M7 10l5 5 5-5"></path></svg></sc-if></button>
+                  <button onPointerDown="{{ st.stop }}" onClick="{{ st.onDel }}" title="Delete note" style="width:24px;height:24px;border:0;background:transparent;cursor:pointer;display:grid;place-items:center;color:#3E3B5E"><svg width="16" height="16" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M7 7l10 10M17 7L7 17"></path></svg></button>
+                </div>
+                <sc-if value="{{ st.open }}">
+                  <textarea value="{{ st.text }}" onChange="{{ st.onText }}" onFocus="{{ st.onFocus }}" onBlur="{{ st.onBlur }}" autoFocus="{{ st.auto }}" placeholder="Write a note…" style="display:block;width:100%;min-height:92px;field-sizing:content;border:0;outline:none;background:transparent;padding:2px 12px 14px;font-size:13.5px;line-height:1.5"></textarea>
+                </sc-if>
+              </div>
+            </sc-for>
+
+            <sc-if value="{{ hasTagPick }}">
+              <div style="position:absolute;left:{{ tagPick.x }}px;top:{{ tagPick.y }}px;width:0;height:0;z-index:80">
+                <div data-pop="1" data-keep="1" onPointerDown="{{ stopDown }}" style="position:absolute;left:0;top:0;transform:scale({{ invZ }});transform-origin:left top;width:210px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 12px 32px rgba(43,42,85,.1);display:flex;flex-direction:column;gap:1px">
+                  <div style="font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);padding:6px 8px 4px">Tag</div>
+                  <sc-for list="{{ tagPick.opts }}" as="o">
+                    <button onClick="{{ o.onClick }}" style="height:34px;display:flex;align-items:center;gap:8px;padding:0 8px;border:0;border-radius:8px;background:{{ o.bg }};cursor:pointer;text-align:left;font-size:13px" style-hover="background:var(--fill)">
+                      <span style="width:14px;height:14px;flex:none;border-radius:50%;background:{{ o.fill }};border:1.5px solid {{ o.deep }}"></span>
+                      <span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ o.name }}</span>
+                      <sc-if value="{{ o.on }}"><svg width="16" height="16" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M6 12.5l4 4 8-9"></path></svg></sc-if>
+                    </button>
+                  </sc-for>
+                  <div style="height:1px;background:var(--line-2);margin:4px"></div>
+                  <button onClick="{{ tagPick.onNew }}" style="height:34px;display:flex;align-items:center;gap:8px;padding:0 8px;border:0;border-radius:8px;background:transparent;cursor:pointer;text-align:left;font-size:13px" style-hover="background:var(--fill)"><svg width="16" height="16" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"><path d="M12 6.5v11M6.5 12h11"></path></svg>New tag…</button>
+                </div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ hasSelMenu }}">
+              <div style="position:absolute;left:{{ selMenu.x }}px;top:{{ selMenu.y }}px;width:0;height:0;z-index:50">
+                <div data-pop="1" onPointerDown="{{ stopDown }}" onMouseDown="{{ keepSel }}" style="position:absolute;left:0;bottom:6px;transform:scale({{ invZ }});transform-origin:left bottom;display:flex;align-items:center;gap:2px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(43,42,85,.08);white-space:nowrap">
+                  <sc-for list="{{ selMenu.cats }}" as="c">
+                    <button onClick="{{ c.onClick }}" title="{{ c.name }}" style="width:30px;height:30px;border-radius:50%;border:0;background:transparent;cursor:pointer;display:grid;place-items:center" style-hover="background:var(--fill)"><div style="width:18px;height:18px;border-radius:50%;background:{{ c.fill }};border:1.5px solid {{ c.deep }}"></div></button>
+                  </sc-for>
+                  <button onClick="{{ selMenu.onNew }}" title="New tag" style="width:30px;height:30px;border-radius:50%;border:0;background:transparent;cursor:pointer;display:grid;place-items:center" style-hover="background:var(--fill)"><div style="width:18px;height:18px;border-radius:50%;border:1.5px dashed var(--text-3);display:grid;place-items:center"><svg width="12" height="12" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round"><path d="M12 6v12M6 12h12"></path></svg></div></button>
+                  <div style="width:1px;height:22px;background:var(--line);margin:0 4px"></div>
+                  <button onClick="{{ selMenu.onNote }}" style="height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;cursor:pointer;font-size:12.5px" style-hover="background:var(--fill)">Highlight + note</button>
+                  <button onClick="{{ selMenu.onCopy }}" style="height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;cursor:pointer;font-size:12.5px" style-hover="background:var(--fill)">Copy</button>
+                </div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ hasHlPop }}">
+              <div style="position:absolute;left:{{ hlPop.x }}px;top:{{ hlPop.y }}px;width:0;height:0;z-index:50">
+                <div data-pop="1" onPointerDown="{{ stopDown }}" style="position:absolute;left:0;bottom:6px;transform:scale({{ invZ }});transform-origin:left bottom;display:flex;align-items:center;gap:2px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(43,42,85,.08);white-space:nowrap">
+                  <sc-for list="{{ hlPop.cats }}" as="c">
+                    <button onClick="{{ c.onClick }}" title="{{ c.name }}" style="width:30px;height:30px;border-radius:50%;border:0;background:{{ c.ring }};cursor:pointer;display:grid;place-items:center"><div style="width:18px;height:18px;border-radius:50%;background:{{ c.fill }};border:1.5px solid {{ c.deep }}"></div></button>
+                  </sc-for>
+                  <button onClick="{{ hlPop.onNew }}" title="New tag" style="width:30px;height:30px;border-radius:50%;border:0;background:transparent;cursor:pointer;display:grid;place-items:center" style-hover="background:var(--fill)"><div style="width:18px;height:18px;border-radius:50%;border:1.5px dashed var(--text-3);display:grid;place-items:center"><svg width="12" height="12" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round"><path d="M12 6v12M6 12h12"></path></svg></div></button>
+                  <div style="width:1px;height:22px;background:var(--line);margin:0 4px"></div>
+                  <div style="font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);padding:0 6px">{{ hlPop.catName }}</div>
+                  <button onClick="{{ hlPop.onNote }}" style="height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;cursor:pointer;font-size:12.5px" style-hover="background:var(--fill)">{{ hlPop.noteLabel }}</button>
+                  <button onClick="{{ hlPop.onCopy }}" style="height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;cursor:pointer;font-size:12.5px" style-hover="background:var(--fill)">Copy</button>
+                  <button onClick="{{ hlPop.onDel }}" style="height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;cursor:pointer;font-size:12.5px;color:var(--danger)" style-hover="background:var(--danger-bg)">Remove</button>
+                </div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ placing }}">
+              <div data-pop="1" onClick="{{ placeAt }}" style="position:absolute;inset:0;cursor:crosshair;z-index:40"></div>
+            </sc-if>
+          </div>
+        </div>
+      </div>
+
+      <sc-if value="{{ hasDoc }}">
+      <div style="position:absolute;left:50%;bottom:16px;transform:translateX(-50%);max-width:calc(100% - 32px);width:max-content;display:flex;align-items:center;justify-content:center;gap:16px;padding:4px 8px;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 2px 6px rgba(43,42,85,.06),0 12px 32px rgba(43,42,85,.10);flex-wrap:wrap;z-index:20">
+        <div style="display:flex;align-items:center;gap:2px">
+          <button onClick="{{ t.select }}" title="Select text (V)" style="width:48px;height:48px;border:0;border-radius:14px;background:{{ tb.select }};cursor:pointer;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M6 4.5l12.5 5.3a.6.6 0 01-.1 1.1l-5 1.4a1 1 0 00-.7.7l-1.4 5a.6.6 0 01-1.1.1z"></path></svg></button>
+          <button onClick="{{ t.highlight }}" title="Highlight text (H)" style="width:48px;height:48px;border:0;border-radius:14px;background:{{ tb.highlight }};cursor:pointer;display:grid;place-items:center;position:relative"><svg width="22" height="22" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M14 4.5l5.5 5.5-7 7H8.5L7 15.5v-4z"></path><path d="M4.5 19.5h5"></path></svg><div style="position:absolute;left:14px;right:14px;bottom:8px;height:4px;border-radius:2px;background:{{ curCatFill }};border:1px solid {{ curCatDeep }}"></div></button>
+          <button onClick="{{ t.pen }}" title="Pen (P)" style="width:48px;height:48px;border:0;border-radius:14px;background:{{ tb.pen }};cursor:pointer;display:grid;place-items:center;position:relative"><svg width="22" height="22" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M15.5 5a2.1 2.1 0 013 3L8.5 18l-4 1.5L6 15.5z"></path><path d="M13.5 7l3.5 3.5"></path></svg><div style="position:absolute;right:8px;bottom:8px;width:8px;height:8px;border-radius:50%;background:{{ curInk }}"></div></button>
+          <button onClick="{{ t.eraser }}" title="Eraser (E)" style="width:48px;height:48px;border:0;border-radius:14px;background:{{ tb.eraser }};cursor:pointer;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M9.5 19.5L5 15a1.6 1.6 0 010-2.3l7.7-7.7a1.6 1.6 0 012.3 0l4 4a1.6 1.6 0 010 2.3L11 19.5z"></path><path d="M9.5 19.5H20M9 8.5l6.5 6.5"></path></svg></button>
+          <div style="width:1px;height:26px;background:var(--line);margin:0 4px"></div>
+          <button onClick="{{ t.note }}" title="Sticky note (N)" style="width:48px;height:48px;border:0;border-radius:14px;background:{{ tb.note }};cursor:pointer;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M4.5 8a3.5 3.5 0 013.5-3.5h8A3.5 3.5 0 0119.5 8v5.5l-6 6H8A3.5 3.5 0 014.5 16z"></path><path d="M13.5 19.5V16a2.5 2.5 0 012.5-2.5h3.5"></path></svg></button>
+          <button onClick="{{ t.text }}" title="Type on page (T)" style="width:48px;height:48px;border:0;border-radius:14px;background:{{ tb.text }};cursor:pointer;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M5.5 7V5.5h13V7M12 5.5v13M9.5 18.5h5"></path></svg></button>
+          <button onClick="{{ t.sign }}" title="Signature (S)" style="width:48px;height:48px;border:0;border-radius:14px;background:{{ tb.sign }};cursor:pointer;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M4 16c2.5-7 5-10 6.5-8.5S9 14 11 14s2.5-4 4.5-4 1.5 3 4.5 2.5"></path><path d="M4 19.5h16"></path></svg></button>
+          <div style="width:1px;height:26px;background:var(--line);margin:0 4px"></div>
+          <button onClick="{{ undo }}" title="Undo (Ctrl Z)" style="width:40px;height:46px;border:0;border-radius:14px;background:transparent;cursor:pointer;display:grid;place-items:center;opacity:{{ undoOp }}"><svg width="22" height="22" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M9 6L5 10l4 4"></path><path d="M5 10h9.5a4.5 4.5 0 010 9H11"></path></svg></button>
+          <button onClick="{{ redo }}" title="Redo (Ctrl Shift Z)" style="width:40px;height:46px;border:0;border-radius:14px;background:transparent;cursor:pointer;display:grid;place-items:center;opacity:{{ redoOp }}"><svg width="22" height="22" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M15 6l4 4-4 4"></path><path d="M19 10H9.5a4.5 4.5 0 000 9H13"></path></svg></button>
+        </div>
+
+        <sc-if value="{{ showTray }}">
+          <div style="display:flex;align-items:center;gap:6px;padding-left:16px;border-left:1px solid var(--line);flex-wrap:wrap">
+            <sc-if value="{{ trayTags }}">
+              <sc-for list="{{ tagChips }}" as="c">
+                <button onClick="{{ c.onClick }}" style="height:36px;display:flex;align-items:center;gap:7px;padding:0 11px 0 8px;border:1px solid {{ c.border }};border-radius:12px;background:{{ c.bg }};cursor:pointer;font-size:12.5px;white-space:nowrap">
+                  <div style="width:16px;height:16px;border-radius:50%;background:{{ c.fill }};border:1.5px {{ c.bs }} {{ c.deep }}"></div>{{ c.name }}
+                </button>
+              </sc-for>
+              <button onClick="{{ newTagFromTray }}" title="Create a tag" style="height:36px;display:flex;align-items:center;gap:6px;padding:0 11px 0 8px;border:1px dashed var(--line-3);border-radius:12px;background:transparent;cursor:pointer;font-size:12.5px;white-space:nowrap"><svg width="16" height="16" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"><path d="M12 6.5v11M6.5 12h11"></path></svg>New tag</button>
+            </sc-if>
+            <sc-if value="{{ trayInk }}">
+              <div style="width:1px;height:24px;background:var(--line);margin:0 4px"></div>
+              <sc-for list="{{ inkChips }}" as="c">
+                <button onClick="{{ c.onClick }}" title="Ink" style="width:36px;height:36px;border-radius:50%;border:0;background:{{ c.ring }};cursor:pointer;display:grid;place-items:center"><div style="width:18px;height:18px;border-radius:50%;background:{{ c.color }}"></div></button>
+              </sc-for>
+            </sc-if>
+            <sc-if value="{{ trayPen }}">
+              <div style="width:1px;height:24px;background:var(--line);margin:0 4px"></div>
+              <sc-for list="{{ widthChips }}" as="c">
+                <button onClick="{{ c.onClick }}" title="Nib size" style="width:36px;height:36px;border-radius:12px;border:0;background:{{ c.ring }};cursor:pointer;display:grid;place-items:center"><div style="width:{{ c.size }}px;height:{{ c.size }}px;border-radius:50%;background:var(--text)"></div></button>
+              </sc-for>
+              <div style="width:1px;height:24px;background:var(--line);margin:0 4px"></div>
+              <button onClick="{{ togglePenOnly }}" title="Ignore finger and palm touches — draw with stylus only" style="height:36px;display:flex;align-items:center;gap:8px;padding:0 10px;border:0;border-radius:12px;background:transparent;cursor:pointer;font-size:12.5px;white-space:nowrap">
+                <div style="width:30px;height:18px;border-radius:9px;background:{{ penOnlyTrack }};position:relative"><div style="position:absolute;top:2px;left:{{ penOnlyKnob }}px;width:14px;height:14px;border-radius:50%;background:var(--surface)"></div></div>
+                Stylus only
+              </button>
+            </sc-if>
+            <sc-if value="{{ trayEraser }}">
+              <div style="font-size:12.5px;color:var(--text-2);padding:0 6px">Drag across ink to erase</div>
+              <button onClick="{{ clearPageInk }}" style="height:36px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:transparent;cursor:pointer;font-size:12.5px">Clear ink on this page</button>
+            </sc-if>
+            <sc-if value="{{ traySign }}">
+              <div style="font-size:12.5px;color:var(--text-2);padding:0 6px">Click on the page to place your signature</div>
+              <button onClick="{{ openSign }}" style="height:36px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:transparent;cursor:pointer;font-size:12.5px">Change signature</button>
+            </sc-if>
+          </div>
+        </sc-if>
+      </div>
+      </sc-if>
+
+      <sc-if value="{{ noDoc }}">
+        <div role="region" aria-label="Open a PDF" style="position:absolute;inset:0;z-index:15;display:grid;place-items:center;padding:24px;overflow:auto">
+          <div style="width:440px;max-width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:36px 32px 32px;background:var(--surface);border:1.5px {{ dropBorder }} {{ dropColor }};border-radius:24px;box-shadow:0 20px 50px rgba(43,42,85,.06)">
+            <div style="width:56px;height:56px;border-radius:18px;background:var(--fill);display:grid;place-items:center;margin-bottom:12px"><svg width="28" height="28" viewBox="0 0 24 24" style="fill:none;stroke:var(--text);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round"><path d="M13 3.5H8.5a3 3 0 00-3 3v11a3 3 0 003 3h7a3 3 0 003-3V9z" fill="currentColor" fill-opacity=".14"></path><path d="M13 3.5V7a2 2 0 002 2h3.5"></path><path d="M9 13h6M9 16.5h4"></path></svg></div>
+            <div style="font-family:{{ fDisplay }};font-size:24px;line-height:1.25">{{ emptyTitle }}</div>
+            <div style="font-size:13.5px;line-height:1.6;color:var(--text-2);text-wrap:pretty;max-width:340px">Highlight passages, tag them, write in the margins and sign. Your marks stay on this device and come back whenever you reopen the file.</div>
+            <button onClick="{{ pickFile }}" style="height:46px;margin-top:18px;padding:0 22px;display:flex;align-items:center;gap:10px;border:0;border-radius:14px;background:var(--ink);color:var(--on-ink);cursor:pointer;font-size:14px" style-hover="background:var(--ink-hover)">Open PDF…<span style="font-family:{{ fMono }};font-size:11px;opacity:.7">Ctrl O</span></button>
+            <div style="font-size:12px;color:var(--text-3);margin-top:10px">or drop a PDF anywhere in this window</div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ dropOverlay }}">
+        <div style="position:absolute;inset:12px;z-index:65;display:grid;place-items:center;border:2px dashed var(--text);border-radius:20px;background:color-mix(in srgb,var(--surface) 82%,transparent);font-family:{{ fDisplay }};font-size:20px;pointer-events:none">Drop to open</div>
+      </sc-if>
+
+      <sc-if value="{{ hasAlert }}">
+        <div role="alert" style="position:absolute;left:50%;top:14px;transform:translateX(-50%);width:380px;max-width:calc(100% - 24px);display:flex;align-items:flex-start;gap:12px;padding:12px 10px 12px 14px;background:var(--surface);border:1px solid #C3D2B4;border-radius:12px;box-shadow:0 12px 32px rgba(43,42,85,.1);z-index:26">
+          <div style="width:26px;height:26px;flex:none;border-radius:50%;background:#E4EDDE;color:#3F5A34;display:grid;place-items:center"><svg width="16" height="16" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M6 12.5l4 4 8-9"></path></svg></div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:13.5px;font-weight:500">{{ alert.title }}</div>
+            <div style="font-size:12.5px;color:var(--text-2);line-height:1.5;margin-top:2px;text-wrap:pretty">{{ alert.body }}</div>
+          </div>
+          <button onClick="{{ closeAlert }}" title="Dismiss" style="width:28px;height:28px;flex:none;border:0;border-radius:8px;background:transparent;cursor:pointer;display:grid;place-items:center" style-hover="background:var(--fill)"><svg width="16" height="16" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"><path d="M7 7l10 10M17 7L7 17"></path></svg></button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ hasToast }}">
+        <div style="position:absolute;left:50%;bottom:96px;transform:translateX(-50%);padding:10px 16px;background:var(--ink);color:var(--on-ink);border-radius:12px;font-size:12.5px;z-index:25;white-space:nowrap">{{ toast }}</div>
+      </sc-if>
+
+      <sc-if value="{{ locked }}">
+        <div style="position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:rgba(233,233,238,.7)">
+          <div style="width:360px;max-width:calc(100% - 32px);background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:0 20px 50px rgba(43,42,85,.08);animation:{{ shake }}">
+            <div style="width:44px;height:44px;border-radius:14px;background:var(--fill);display:grid;place-items:center;margin-bottom:16px"><svg width="22" height="22" viewBox="0 0 24 24" style="fill:none;stroke:var(--text);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><rect x="5" y="10" width="14" height="10" rx="3.5"></rect><path d="M8.5 10V7.5a3.5 3.5 0 017 0V10"></path><path d="M12 14v2"></path></svg></div>
+            <div style="font-family:{{ fDisplay }};font-size:22px;margin-bottom:6px">This file is protected</div>
+            <div style="font-size:13px;color:var(--text-2);line-height:1.5;margin-bottom:18px">Enter the password to open {{ fileName }}.pdf. Encrypted with {{ protEnc }}.</div>
+            <input type="password" value="{{ unlockPw }}" onChange="{{ onUnlockPw }}" onKeyDown="{{ onUnlockKey }}" autoFocus="{{ true }}" placeholder="Password" style="width:100%;height:44px;border:1px solid {{ unlockBorder }};border-radius:12px;background:var(--surface);padding:0 14px;outline:none;font-size:14px">
+            <div style="min-height:20px;font-size:12px;color:var(--danger);margin-top:6px">{{ unlockMsg }}</div>
+            <button onClick="{{ doUnlock }}" style="width:100%;height:44px;border:0;border-radius:12px;background:var(--ink);color:var(--on-ink);cursor:pointer;font-size:13.5px;margin-top:4px" style-hover="background:var(--ink-hover)">Unlock</button>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+
+    <sc-if value="{{ rightOpen }}">
+      <div style="width:320px;flex:none;display:flex;flex-direction:column;background:var(--surface);border-left:1px solid var(--line);min-height:0;overflow:hidden">
+        <div style="padding:16px 16px 8px">
+          <div style="display:flex;align-items:baseline;justify-content:space-between">
+            <div style="font-family:{{ fDisplay }};font-size:20px">Notes</div>
+            <div style="font-size:12px;color:var(--text-2)">{{ nbCount }}</div>
+          </div>
+          <div style="font-size:12px;color:var(--text-2);margin-top:3px">Tags group your highlights, notes and writing.</div>
+        </div>
+        <div style="padding:8px 16px 16px;display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line)">
+          <sc-for list="{{ filterChips }}" as="f">
+            <button onClick="{{ f.onClick }}" style="height:32px;display:flex;align-items:center;gap:6px;padding:0 10px;border:1px solid {{ f.border }};border-radius:16px;background:{{ f.bg }};cursor:pointer;font-size:12px">
+              <sc-if value="{{ f.hasDot }}"><div style="width:10px;height:10px;border-radius:50%;background:{{ f.fill }};border:1px solid {{ f.deep }}"></div></sc-if>
+              {{ f.name }}<span style="color:var(--text-2)">{{ f.count }}</span>
+            </button>
+          </sc-for>
+          <button onClick="{{ openTags }}" title="Create, rename or recolour tags" style="height:32px;display:flex;align-items:center;gap:6px;padding:0 10px;border:1px dashed var(--line-3);border-radius:16px;background:transparent;cursor:pointer;font-size:12px"><svg width="14" height="14" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M4 6.5A2.5 2.5 0 016.5 4h5.2a2.5 2.5 0 011.8.7l6 6a2.5 2.5 0 010 3.6l-5.2 5.2a2.5 2.5 0 01-3.6 0l-6-6A2.5 2.5 0 014 11.7z"></path><circle cx="8.5" cy="8.5" r="1"></circle></svg>Manage tags</button>
+        </div>
+        <div style="flex:1;overflow:auto;padding:8px 16px 24px">
+          <sc-if value="{{ nbEmpty }}">
+            <div style="margin-top:28px;border:1.5px dashed var(--line-3);border-radius:16px;padding:20px;font-size:13px;line-height:1.6;color:var(--text-2)">
+              <div style="font-family:{{ fDisplay }};font-size:16px;color:var(--text);margin-bottom:6px">Nothing here yet</div>
+              Select any passage to highlight it, or press N to drop a sticky note. Everything you mark collects here, page by page.
+            </div>
+          </sc-if>
+          <sc-for list="{{ nbGroups }}" as="gp">
+            <div style="margin-top:14px">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;padding-bottom:6px;border-bottom:1px dashed var(--line-3)">
+                <button onClick="{{ gp.onClick }}" style="border:0;background:transparent;padding:0;cursor:pointer;font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)">{{ gp.label }}</button>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+                <sc-for list="{{ gp.items }}" as="it">
+                  <div onClick="{{ it.onClick }}" style="border-radius:12px;padding:10px 12px;background:var(--surface);border:1px solid var(--line-2);cursor:pointer" style-hover="border-color:var(--line-3)">
+                    <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px">
+                      <div style="width:9px;height:9px;border-radius:50%;background:{{ it.fill }};border:1px solid {{ it.deep }}"></div>
+                      <div style="font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase">{{ it.catName }}</div>
+                      <div style="font-size:11px;color:var(--text-2)">· {{ it.kind }}</div>
+                    </div>
+                    <sc-if value="{{ it.hasQuote }}">
+                      <div style="font-family:{{ fDisplay }};font-size:13.5px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden"><span style="background:{{ it.fill }};color:var(--text);box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:0 2px">{{ it.quote }}</span></div>
+                    </sc-if>
+                    <sc-if value="{{ it.hasNote }}">
+                      <div style="margin-top:6px;font-size:12.5px;line-height:1.5;color:var(--text-2);font-family:{{ fDisplay }}">{{ it.note }}</div>
+                    </sc-if>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+
+  <sc-if value="{{ isTagModal }}">
+    <div onClick="{{ closeTagModal }}" style="position:fixed;inset:0;z-index:100;background:rgba(43,42,85,.16);display:grid;place-items:center;padding:20px">
+      <div onClick="{{ stopClick }}" style="width:420px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 24px 60px rgba(43,42,85,.08)">
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <div style="font-family:{{ fDisplay }};font-size:22px">{{ tagModalTitle }}</div>
+          <button onClick="{{ closeTagModal }}" style="width:32px;height:32px;border:0;border-radius:8px;background:transparent;cursor:pointer;display:grid;place-items:center;color:var(--text-2)" style-hover="background:var(--fill)"><svg width="18" height="18" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M7 7l10 10M17 7L7 17"></path></svg></button>
+        </div>
+        <div style="font-size:13px;color:var(--text-2);line-height:1.5;margin-top:4px">Use tags to colour-code and group highlights, notes and your own writing.</div>
+        <div style="margin-top:18px;font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);margin-bottom:6px">Name</div>
+        <input value="{{ tagEdit.name }}" onChange="{{ onTagName }}" onKeyDown="{{ onTagKey }}" autoFocus="{{ true }}" placeholder="e.g. Exam prep" style="width:100%;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 14px;outline:none;font-size:14px">
+        <div style="margin-top:16px;font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);margin-bottom:8px">Colour</div>
+        <div style="display:grid;grid-template-columns:repeat(5,40px);gap:8px">
+          <sc-for list="{{ paletteChips }}" as="p">
+            <button onClick="{{ p.onClick }}" title="{{ p.label }}" style="width:40px;height:40px;border-radius:50%;border:1.5px solid {{ p.ring }};background:var(--surface);cursor:pointer;display:grid;place-items:center;padding:0"><div style="width:26px;height:26px;border-radius:50%;background:{{ p.fill }};border:1.5px solid {{ p.deep }}"></div></button>
+          </sc-for>
+        </div>
+        <div style="margin-top:18px;display:flex;align-items:center;gap:10px">
+          <div style="height:30px;display:flex;align-items:center;gap:7px;padding:0 10px 0 8px;border:1px solid {{ tagPreview.deep }};border-radius:4px;background:{{ tagPreview.fill }};color:var(--text);font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase">
+            <span style="width:10px;height:10px;border-radius:50%;background:var(--surface);border:1.5px solid {{ tagPreview.deep }}"></span>{{ tagPreview.name }}
+          </div>
+          <span style="font-family:{{ fDisplay }};font-size:15px;color:{{ tagPreview.ink }}">Your writing</span>
+        </div>
+        <div style="min-height:18px;font-size:12px;color:var(--danger);margin-top:10px">{{ tagEdit.err }}</div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
+          <sc-if value="{{ tagIsEdit }}">
+            <button onClick="{{ deleteTag }}" style="height:42px;padding:0 14px;border:0;border-radius:12px;background:transparent;cursor:pointer;color:var(--danger)" style-hover="background:var(--danger-bg)">Delete tag</button>
+          </sc-if>
+          <div style="flex:1"></div>
+          <button onClick="{{ closeTagModal }}" style="height:42px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:transparent;cursor:pointer">Cancel</button>
+          <button onClick="{{ saveTag }}" style="height:42px;padding:0 18px;border:0;border-radius:12px;background:var(--ink);color:var(--on-ink);cursor:pointer" style-hover="background:var(--ink-hover)">{{ tagSaveLabel }}</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isTagsModal }}">
+    <div onClick="{{ closeModal }}" style="position:fixed;inset:0;z-index:100;background:rgba(43,42,85,.16);display:grid;place-items:center;padding:20px">
+      <div onClick="{{ stopClick }}" style="width:420px;max-width:100%;max-height:calc(100vh - 40px);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 24px 60px rgba(43,42,85,.08)">
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <div style="font-family:{{ fDisplay }};font-size:22px">Tags</div>
+          <button onClick="{{ closeModal }}" style="width:32px;height:32px;border:0;border-radius:8px;background:transparent;cursor:pointer;display:grid;place-items:center;color:var(--text-2)" style-hover="background:var(--fill)"><svg width="18" height="18" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M7 7l10 10M17 7L7 17"></path></svg></button>
+        </div>
+        <div style="flex:1;overflow:auto;margin-top:12px">
+          <sc-for list="{{ tagRows }}" as="tr">
+            <div style="display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line-2)">
+              <div style="width:16px;height:16px;border-radius:50%;background:{{ tr.fill }};border:1.5px solid {{ tr.deep }}"></div>
+              <div style="flex:1;min-width:0;font-size:13.5px">{{ tr.name }}</div>
+              <div style="font-size:12px;color:var(--text-2)">{{ tr.count }}</div>
+              <button onClick="{{ tr.onEdit }}" style="height:30px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;font-size:12px" style-hover="background:var(--fill)">Edit</button>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display:flex;justify-content:space-between;gap:10px;margin-top:16px">
+          <button onClick="{{ newTagFromManage }}" style="height:42px;display:flex;align-items:center;gap:6px;padding:0 14px;border:1px dashed var(--line-3);border-radius:12px;background:transparent;cursor:pointer"><svg width="16" height="16" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"><path d="M12 6.5v11M6.5 12h11"></path></svg>New tag</button>
+          <button onClick="{{ closeModal }}" style="height:42px;padding:0 18px;border:0;border-radius:12px;background:var(--ink);color:var(--on-ink);cursor:pointer">Done</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isSaveAsModal }}">
+    <div onClick="{{ closeModal }}" style="position:fixed;inset:0;z-index:100;background:rgba(43,42,85,.16);display:grid;place-items:center;padding:20px">
+      <div onClick="{{ stopClick }}" style="width:460px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 24px 60px rgba(43,42,85,.08)">
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <div style="font-family:{{ fDisplay }};font-size:22px">Save as</div>
+          <button onClick="{{ closeModal }}" style="width:32px;height:32px;border:0;border-radius:8px;background:transparent;cursor:pointer;display:grid;place-items:center;color:var(--text-2)" style-hover="background:var(--fill)"><svg width="18" height="18" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M7 7l10 10M17 7L7 17"></path></svg></button>
+        </div>
+        <div style="margin-top:16px;font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);margin-bottom:6px">File name</div>
+        <div style="display:flex;align-items:center;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 14px">
+          <input value="{{ saveAs.name }}" onChange="{{ onSaveAsName }}" onKeyDown="{{ onSaveAsKey }}" autoFocus="{{ true }}" style="flex:1;min-width:0;height:40px;border:0;outline:none;font-size:14px;background:transparent">
+          <span style="font-family:{{ fMono }};font-size:13px;color:var(--text-2)">{{ saveAsExt }}</span>
+        </div>
+        <div style="margin-top:16px;font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);margin-bottom:6px">Format</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <sc-for list="{{ saveFormats }}" as="sf">
+            <button onClick="{{ sf.onClick }}" style="display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:1px solid {{ sf.border }};border-radius:12px;background:{{ sf.bg }};cursor:pointer;text-align:left">
+              <div style="width:18px;height:18px;flex:none;margin-top:1px;border-radius:50%;border:1.5px solid var(--text);display:grid;place-items:center"><div style="width:8px;height:8px;border-radius:50%;background:{{ sf.dot }}"></div></div>
+              <div><div style="font-size:13.5px;font-weight:500">{{ sf.name }}</div><div style="font-size:12.5px;color:var(--text-2);line-height:1.45;margin-top:2px">{{ sf.desc }}</div></div>
+            </button>
+          </sc-for>
+        </div>
+        <div style="font-size:12px;color:var(--text-2);line-height:1.5;margin-top:12px">The document is renamed to match, and your annotations stay saved on this device.</div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px">
+          <button onClick="{{ closeModal }}" style="height:42px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:transparent;cursor:pointer">Cancel</button>
+          <button onClick="{{ confirmSaveAs }}" style="height:42px;padding:0 18px;border:0;border-radius:12px;background:var(--ink);color:var(--on-ink);cursor:pointer" style-hover="background:var(--ink-hover)">Save</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isSignModal }}">
+    <div onClick="{{ closeModal }}" style="position:fixed;inset:0;z-index:100;background:rgba(43,42,85,.16);display:grid;place-items:center;padding:20px">
+      <div onClick="{{ stopClick }}" style="width:600px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 24px 60px rgba(43,42,85,.08)">
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <div style="font-family:{{ fDisplay }};font-size:22px">Add a signature</div>
+          <button onClick="{{ closeModal }}" style="width:32px;height:32px;border:0;border-radius:8px;background:transparent;cursor:pointer;display:grid;place-items:center;color:var(--text-2)" style-hover="background:var(--fill)"><svg width="18" height="18" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M7 7l10 10M17 7L7 17"></path></svg></button>
+        </div>
+        <div style="display:flex;gap:4px;margin-top:16px;background:var(--fill);border-radius:12px;padding:3px;width:max-content">
+          <button onClick="{{ sigTabDraw }}" style="height:34px;padding:0 16px;border:0;border-radius:9px;background:{{ sigTabBg.draw }};cursor:pointer">Draw</button>
+          <button onClick="{{ sigTabType }}" style="height:34px;padding:0 16px;border:0;border-radius:9px;background:{{ sigTabBg.type }};cursor:pointer">Type</button>
+          <button onClick="{{ sigTabUpload }}" style="height:34px;padding:0 16px;border:0;border-radius:9px;background:{{ sigTabBg.upload }};cursor:pointer">Upload</button>
+        </div>
+        <sc-if value="{{ sigIsDraw }}">
+          <div style="margin-top:16px;position:relative;border:1px solid var(--line);border-radius:16px;background:var(--surface);height:180px;overflow:hidden">
+            <div style="position:absolute;left:28px;right:28px;bottom:46px;border-top:1px dashed var(--line-3)"></div>
+            <div style="position:absolute;left:28px;bottom:52px;font-size:16px;color:var(--text-3)">×</div>
+            <canvas ref="{{ sigCanvasRef }}" width="1120" height="360" onPointerDown="{{ sigDown }}" onPointerMove="{{ sigMove }}" onPointerUp="{{ sigUp }}" onPointerCancel="{{ sigUp }}" style="position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair"></canvas>
+            <sc-if value="{{ sigEmpty }}">
+              <div style="position:absolute;left:0;right:0;top:56px;text-align:center;font-size:13px;color:var(--text-3);pointer-events:none">Sign here with a mouse, finger or stylus</div>
+            </sc-if>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:10px">
+            <sc-for list="{{ sigInks }}" as="c">
+              <button onClick="{{ c.onClick }}" style="width:32px;height:32px;border-radius:50%;border:0;background:{{ c.ring }};cursor:pointer;display:grid;place-items:center"><div style="width:16px;height:16px;border-radius:50%;background:{{ c.color }}"></div></button>
+            </sc-for>
+            <div style="flex:1"></div>
+            <button onClick="{{ sigClear }}" style="height:32px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:transparent;cursor:pointer;font-size:12.5px">Clear</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ sigIsType }}">
+          <input value="{{ sigName }}" onChange="{{ onSigName }}" placeholder="Your full name" style="margin-top:16px;width:100%;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 14px;outline:none;font-size:14px">
+          <div style="margin-top:10px;height:126px;border:1px solid var(--line);border-radius:16px;background:var(--surface);display:flex;align-items:flex-end;padding:0 28px 30px">
+            <div style="flex:1;border-bottom:1px dashed var(--line-3);font-family:Lora,Georgia,'Times New Roman',serif;font-style:italic;font-size:{{ sigPreviewFs }}px;line-height:1.1;color:{{ sigInk }};white-space:nowrap">{{ sigName }}</div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ sigIsUpload }}">
+          <label style="margin-top:16px;height:180px;border:1.5px dashed var(--line-3);border-radius:16px;background:var(--surface);display:grid;place-items:center;cursor:pointer;text-align:center;padding:16px">
+            <input type="file" accept="image/*" onChange="{{ onSigFile }}" style="display:none">
+            <sc-if value="{{ hasSigImg }}">{{ sigImgEl }}</sc-if>
+            <sc-if value="{{ noSigImg }}">
+              <div style="font-size:13px;color:var(--text-2);line-height:1.6">Choose an image of your signature<br><span style="color:var(--text-3)">PNG with transparent background works best</span></div>
+            </sc-if>
+          </label>
+        </sc-if>
+        <sc-if value="{{ hasSaved }}">
+          <div style="margin-top:18px;font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)">Saved on this device</div>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+            <sc-for list="{{ savedSigList }}" as="sv">
+              <button onClick="{{ sv.onClick }}" style="width:130px;height:56px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;display:grid;place-items:center;overflow:hidden;padding:6px" style-hover="border-color:var(--text)">
+                <sc-if value="{{ sv.isImg }}">{{ sv.img }}</sc-if>
+                <sc-if value="{{ sv.isType }}"><span style="font-family:Lora,Georgia,'Times New Roman',serif;font-style:italic;font-size:18px;color:{{ sv.color }};white-space:nowrap">{{ sv.text }}</span></sc-if>
+              </button>
+            </sc-for>
+          </div>
+        </sc-if>
+        <div style="margin-top:20px;font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)">Preview on the page</div>
+        <div style="margin-top:8px;padding:24px;border-radius:12px;background:#FFFFFF;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;min-height:112px">
+          <div style="width:260px;padding:6px 8px;color:#2B2A55">
+            <sc-if value="{{ pvIsImg }}">{{ pvImgEl }}</sc-if>
+            <sc-if value="{{ pvIsType }}"><div style="font-family:Lora,Georgia,'Times New Roman',serif;font-style:italic;font-size:30px;line-height:1.25;color:{{ sigInk }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ sigName }}</div></sc-if>
+            <sc-if value="{{ pvEmpty }}"><div style="height:40px;display:grid;place-items:center;font-size:12.5px;color:#5A5872">Your signature appears here</div></sc-if>
+            <sc-if value="{{ pvFoot }}"><div style="border-top:{{ pvLine }};margin-top:2px;padding-top:3px;font-family:{{ fMono }};font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:#36425F;display:flex;justify-content:space-between;gap:8px"><span>{{ pvLabel }}</span><span>{{ pvDate }}</span></div></sc-if>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:20px">
+          <button onClick="{{ toggleSigLabel }}" title="Turn off when the form already has its own signature line" style="display:flex;align-items:center;gap:8px;border:0;background:transparent;cursor:pointer;font-size:13px;padding:0">
+            <div style="width:30px;height:18px;border-radius:9px;background:{{ sigLabelTrack }};position:relative"><div style="position:absolute;top:2px;left:{{ sigLabelKnob }}px;width:14px;height:14px;border-radius:50%;background:var(--surface)"></div></div>
+            Mark as signed
+          </button>
+          <button onClick="{{ toggleSigDate }}" style="display:flex;align-items:center;gap:8px;border:0;background:transparent;cursor:pointer;font-size:13px;padding:0">
+            <div style="width:30px;height:18px;border-radius:9px;background:{{ sigDateTrack }};position:relative"><div style="position:absolute;top:2px;left:{{ sigDateKnob }}px;width:14px;height:14px;border-radius:50%;background:var(--surface)"></div></div>
+            Add date
+          </button>
+          <div style="flex:1"></div>
+          <button onClick="{{ closeModal }}" style="height:42px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:transparent;cursor:pointer">Cancel</button>
+          <button onClick="{{ confirmSig }}" style="height:42px;padding:0 18px;border:0;border-radius:12px;background:var(--ink);color:var(--on-ink);cursor:pointer" style-hover="background:var(--ink-hover)">Place on page</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isProtectModal }}">
+    <div onClick="{{ closeModal }}" style="position:fixed;inset:0;z-index:100;background:rgba(43,42,85,.16);display:grid;place-items:center;padding:20px">
+      <div onClick="{{ stopClick }}" style="width:480px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 24px 60px rgba(43,42,85,.08)">
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <div style="font-family:{{ fDisplay }};font-size:22px">Protect this PDF</div>
+          <button onClick="{{ closeModal }}" style="width:32px;height:32px;border:0;border-radius:8px;background:transparent;cursor:pointer;display:grid;place-items:center;color:var(--text-2)" style-hover="background:var(--fill)"><svg width="18" height="18" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M7 7l10 10M17 7L7 17"></path></svg></button>
+        </div>
+        <div style="font-size:13px;color:var(--text-2);line-height:1.5;margin-top:4px">Anyone opening the file will need this password.</div>
+        <div style="margin-top:18px;font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);margin-bottom:6px">Password</div>
+        <input type="password" value="{{ pf.pw }}" onChange="{{ onPw }}" placeholder="At least 6 characters" style="width:100%;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 14px;outline:none;font-size:14px">
+        <div style="display:flex;align-items:center;gap:4px;margin-top:8px">
+          <sc-for list="{{ strengthBars }}" as="b">
+            <div style="flex:1;height:4px;border-radius:2px;background:{{ b.bg }}"></div>
+          </sc-for>
+          <div style="width:70px;text-align:right;font-size:11.5px;color:var(--text-2)">{{ strengthLabel }}</div>
+        </div>
+        <div style="margin-top:12px;font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);margin-bottom:6px">Confirm password</div>
+        <input type="password" value="{{ pf.pw2 }}" onChange="{{ onPw2 }}" onKeyDown="{{ onPwKey }}" style="width:100%;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 14px;outline:none;font-size:14px">
+        <div style="margin-top:18px;font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);margin-bottom:4px">Permissions</div>
+        <sc-for list="{{ permRows }}" as="p">
+          <button onClick="{{ p.onClick }}" style="width:100%;display:flex;align-items:center;justify-content:space-between;border:0;border-bottom:1px solid var(--line);background:transparent;padding:11px 0;cursor:pointer;font-size:13px;text-align:left">
+            <span>{{ p.label }}</span>
+            <div style="width:30px;height:18px;border-radius:9px;background:{{ p.track }};position:relative;flex:none"><div style="position:absolute;top:2px;left:{{ p.knob }}px;width:14px;height:14px;border-radius:50%;background:var(--surface)"></div></div>
+          </button>
+        </sc-for>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 0;font-size:13px">
+          <span>Encryption</span>
+          <div style="display:flex;gap:3px;background:var(--fill);border-radius:10px;padding:3px">
+            <button onClick="{{ enc256 }}" style="height:28px;padding:0 10px;border:0;border-radius:8px;background:{{ encBg.a256 }};cursor:pointer;font-size:12px">AES-256</button>
+            <button onClick="{{ enc128 }}" style="height:28px;padding:0 10px;border:0;border-radius:8px;background:{{ encBg.a128 }};cursor:pointer;font-size:12px">AES-128</button>
+          </div>
+        </div>
+        <div style="min-height:18px;font-size:12px;color:var(--danger)">{{ pf.err }}</div>
+        <div style="font-size:12px;color:var(--text-2);line-height:1.5;margin-top:4px">Passwords can't be recovered. Keep it somewhere safe.</div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px">
+          <button onClick="{{ closeModal }}" style="height:42px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:transparent;cursor:pointer">Cancel</button>
+          <button onClick="{{ applyProtect }}" style="height:42px;padding:0 18px;border:0;border-radius:12px;background:var(--ink);color:var(--on-ink);cursor:pointer;opacity:{{ applyOp }}" style-hover="background:var(--ink-hover)">Apply protection</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ isCloseModal }}">
+    <div style="position:fixed;inset:0;z-index:110;background:rgba(43,42,85,.16);display:grid;place-items:center;padding:20px">
+      <div role="alertdialog" aria-labelledby="close-title" style="width:440px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 24px 60px rgba(43,42,85,.08)">
+        <div id="close-title" style="font-family:{{ fDisplay }};font-size:22px">Save before closing?</div>
+        <div style="font-size:13px;color:var(--text-2);line-height:1.6;margin-top:8px;text-wrap:pretty">{{ closeBody }}</div>
+        <div style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:22px">
+          <button onClick="{{ closeCancel }}" style="height:42px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:transparent;cursor:pointer" style-hover="background:var(--fill)">Cancel</button>
+          <button onClick="{{ closeDiscard }}" style="height:42px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:transparent;cursor:pointer" style-hover="background:var(--fill)">Close without saving</button>
+          <button onClick="{{ closeSave }}" autoFocus="{{ true }}" style="height:42px;padding:0 18px;border:0;border-radius:12px;background:var(--ink);color:var(--on-ink);cursor:pointer" style-hover="background:var(--ink-hover)">Save and close</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;hlStyle&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;marker&quot;,&quot;underline&quot;],&quot;default&quot;:&quot;marker&quot;,&quot;tsType&quot;:&quot;'marker'|'underline'&quot;,&quot;section&quot;:&quot;Annotation&quot;}}">
+const PW = 816, PH = 1056, GAP = 32, NW = 210, MG = 260, SG = 16, SGUT = 256;
+let NP = 0, HS = {}, HSV = 0;
+const KEY = 'studyreader.v3', OCR_KEY = 'studyreader.ocr.v1', PREF = 'studyreader.prefs', TAGS_KEY = 'studyreader.tags';
+const keyFor = id => id === 'default' ? KEY : KEY + ':' + id;
+const PROT0 = { on: false, hash: '', enc: 'AES-256', print: true, copy: true, annotate: true };
+const VENDOR = new URL('./vendor/', document.baseURI).href;
+const PDFJS = VENDOR + 'pdfjs/';
+const RS = 2;
+const SERIF = "Lora,Georgia,'Times New Roman',serif";
+const SANS = "'DM Sans','Segoe UI',system-ui,-apple-system,Roboto,'Helvetica Neue',Arial,sans-serif";
+const MONO = "'DM Mono','Cascadia Mono',ui-monospace,Consolas,Menlo,monospace";
+const isPdfName = n => /\.pdf$/i.test(n || '');
+const PAL = [
+  { label: 'Pink', fill: '#F6CDE0', deep: '#B4447F', ink: '#8E2F62' },
+  { label: 'Gold', fill: '#F2E3B8', deep: '#A08A3E', ink: '#6E5C1F' },
+  { label: 'Blue', fill: '#CDD5EC', deep: '#5E6E96', ink: '#3C4A72' },
+  { label: 'Green', fill: '#D3DFC6', deep: '#5F7A52', ink: '#3F5735' },
+  { label: 'Lavender', fill: '#DCD6EA', deep: '#8B7DA8', ink: '#5B4D7A' },
+  { label: 'Teal', fill: '#C6E3E0', deep: '#3E8A84', ink: '#25605B' },
+  { label: 'Orange', fill: '#F5D5BC', deep: '#B86A35', ink: '#874618' },
+  { label: 'Coral', fill: '#F4CFC8', deep: '#B55A4A', ink: '#873A2C' },
+  { label: 'Olive', fill: '#E2E3BF', deep: '#87893C', ink: '#5C5E22' },
+  { label: 'Slate', fill: '#DADDE3', deep: '#6B7280', ink: '#3F4450' }
+];
+const DEFAULT_TAGS = [
+  { id: 'q', name: 'Question', pal: 0 }, { id: 'k', name: 'Key idea', pal: 1 }, { id: 'd', name: 'Definition', pal: 2 },
+  { id: 'c', name: 'Connection', pal: 3 }, { id: 'r', name: 'Revisit', pal: 4 }
+];
+const INKS = ['#2B2A55', '#B4447F', '#5E6E96'];
+const PLAIN = { id: null, name: 'Plain ink', fill: '#FFFFFF', deep: '#2B2A55', ink: '#2B2A55' };
+const uid = () => Math.random().toString(36).slice(2, 9);
+const pad = n => String(n).padStart(2, '0');
+const fmtDate = () => new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+const fmtTime = t => new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+function pathD(p) {
+  if (!p.length) return '';
+  if (p.length < 3) return `M${p[0][0]} ${p[0][1]} L${(p[1] || p[0])[0] + 0.1} ${(p[1] || p[0])[1]}`;
+  let d = `M${p[0][0]} ${p[0][1]}`;
+  for (let i = 1; i < p.length - 1; i++) d += ` Q${p[i][0]} ${p[i][1]} ${((p[i][0] + p[i + 1][0]) / 2).toFixed(1)} ${((p[i][1] + p[i + 1][1]) / 2).toFixed(1)}`;
+  const l = p[p.length - 1]; return d + ` L${l[0]} ${l[1]}`;
+}
+async function sha(s) {
+  try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('studyreader:' + s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  catch (e) { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; return 'h' + h; }
+}
+function layout(view, cover) {
+  const pos = {}, rows = [], hh = n => HS[n] || PH; let W, y = 0;
+  if (view === 'spread') {
+    W = MG * 2 + PW * 2 + SG; let n = 1;
+    if (cover) { rows.push([1]); n = 2; }
+    for (; n <= NP; n += 2) rows.push(n + 1 <= NP ? [n, n + 1] : [n]);
+    rows.forEach(r => {
+      const solo = cover && r[0] === 1;
+      r.forEach((n, i) => { pos[n] = solo ? { x: (W - PW) / 2, y, side: 'r' } : { x: i === 0 ? MG : MG + PW + SG, y, side: i === 0 ? 'l' : 'r' }; });
+      y += Math.max(...r.map(hh)) + GAP;
+    });
+  } else { W = PW + SGUT * 2; for (let n = 1; n <= NP; n++) { rows.push([n]); pos[n] = { x: SGUT, y, side: 'r' }; y += hh(n) + GAP; } }
+  return { W, H: Math.max(PH, y - GAP), pos, rows, view, cover, np: NP, v: HSV };
+}
+const FONTS = {
+  sans: { name: 'DM Sans', ui: SANS, display: SANS, btn: SANS },
+  mixed: { name: 'Lora headings, DM Sans text', ui: SANS, display: SERIF, btn: SERIF },
+  serif: { name: 'Lora', ui: SERIF, display: SERIF, btn: SERIF, mono: SERIF },
+  mono: { name: 'DM Mono', ui: MONO, display: MONO, btn: MONO }
+};
+const EMPTY = { hls: [], stickies: [], strokes: [], texts: [], sigs: [] };
+const TAGS0 = (() => { try { const t = JSON.parse(localStorage.getItem(TAGS_KEY) || 'null'); return t && t.length ? t : DEFAULT_TAGS; } catch (e) { return DEFAULT_TAGS; } })();
+const prefs = (() => { try { return JSON.parse(localStorage.getItem(PREF) || '{}'); } catch (e) { return {}; } })();
+
+class Component extends DCLogic {
+  state = {
+    tool: 'select', cat: 'd', noteCat: 'k', textCat: null, penCat: null, penW: 2, penOnly: false,
+    zoom: 1, page: 1, pageInput: '1', left: null, right: true, view: prefs.view || 'single', coverSep: prefs.coverSep ?? true, docId: null, numPages: 0, tabs: [], toc: [], fileMenu: false, dropping: false,
+    anno: EMPTY, savedAnno: EMPTY, tags: TAGS0, savedTags: TAGS0,
+    selMenu: null, activeHl: null, selSig: null, filter: 'all', hoverNote: null, tagPick: null,
+    search: { q: '', hits: [], idx: 0 }, searchOpen: false,
+    fileName: '', renaming: false, nameDraft: '', saveMenu: false, saveAs: { name: '', fmt: 'pdf' }, alert: null, manualAt: null,
+    modal: null, tagEdit: { id: null, name: '', pal: 5, err: '' },
+    sigTab: 'draw', sigName: prefs.sigName || '', sigImg: null, sigDate: true, sigLabel: true, sigInk: INKS[0], sigHasInk: false, savedSigs: [], pendingSig: null,
+    pf: { pw: '', pw2: '', err: '', enc: 'AES-256', print: true, copy: true, annotate: true },
+    prot: { on: false, hash: '', enc: 'AES-256', print: true, copy: true, annotate: true },
+    locked: false, unlockPw: '', unlockErr: 0, lockMenu: false, toast: '', focusId: null, pdfStatus: '',
+    vw: window.innerWidth, barPadL: 16, barPadR: 16, barCols: 'minmax(0,1fr) auto minmax(0,1fr)', font: prefs.font || 'sans', fontMenu: false, theme: prefs.theme === 'light' || prefs.theme === 'dark' ? prefs.theme : 'system', sysDark: !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)
+  };
+  stageRef = React.createRef(); scrollRef = React.createRef(); liveRef = React.createRef(); sigCanvasRef = React.createRef(); searchInputRef = React.createRef(); renameRef = React.createRef(); fileRef = React.createRef(); barRef = React.createRef(); clusterRef = React.createRef(); rightRef = React.createRef(); leftColRef = React.createRef();
+  hist = []; fut = []; bmp = {}; words = {}; srcs = {}; thumbs = {};
+
+  get L() { const s = this.state, c = s.coverSep !== false, l = this._L; if (!l || l.view !== s.view || l.cover !== c || l.np !== NP || l.v !== HSV) this._L = layout(s.view, c); return this._L; }
+  tagOf(id) { const t = this.state.tags.find(x => x.id === id); if (!t) return id === null ? PLAIN : { ...PLAIN, id }; return { ...t, ...PAL[t.pal] }; }
+  firstTag() { return this.state.tags[0] ? this.state.tags[0].id : null; }
+
+  componentDidMount() {
+    this.autoFit = true;
+    if (window.matchMedia) { this.mq = matchMedia('(prefers-color-scheme: dark)'); this.onScheme = e => this.setState({ sysDark: e.matches }); this.mq.addEventListener('change', this.onScheme); }
+    this.onResize = () => {
+      const vw = window.innerWidth, pv = this.state.vw, up = {};
+      // narrowing past a breakpoint folds the side panels so the page always keeps room
+      if (vw < 1180 && pv >= 1180 && this.state.right) up.right = false;
+      if (vw < 900 && pv >= 900 && this.state.left) up.left = null;
+      this.setState({ vw, ...up });
+    };
+    window.addEventListener('resize', this.onResize);
+    setTimeout(() => this.measureBar(), 120);
+    if (window.ResizeObserver) { this.ro = new ResizeObserver(() => { this.queueMeasure(); this.refit(); }); setTimeout(() => { [this.scrollRef.current, this.barRef.current, this.clusterRef.current].forEach(el => el && this.ro.observe(el)); }, 0); }
+    if (window.innerWidth < 1180) this.setState({ right: false });
+    if (window.innerWidth < 900) this.setState({ left: null });
+    setTimeout(() => this.fit(), 60);
+    this.hookShell();
+    this.onKey = e => this.handleKey(e);
+    this.onDocDown = e => {
+      if (e.target.closest && e.target.closest('[data-keep]')) return;
+      const s = this.state; if (s.fileMenu || s.saveMenu || s.fontMenu || s.searchOpen || s.lockMenu || s.tagPick) this.setState({ fileMenu: false, saveMenu: false, fontMenu: false, searchOpen: false, lockMenu: false, tagPick: null });
+    };
+    window.addEventListener('keydown', this.onKey); window.addEventListener('pointerdown', this.onDocDown, true);
+    this.onWheel = e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); this.setZoom(this.state.zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); } };
+    const sc = this.scrollRef.current; if (sc) sc.addEventListener('wheel', this.onWheel, { passive: false });
+  }
+  componentWillUnmount() {
+    window.removeEventListener('resize', this.onResize); this.ro && this.ro.disconnect(); cancelAnimationFrame(this.mRaf);
+    window.removeEventListener('keydown', this.onKey); window.removeEventListener('pointerdown', this.onDocDown, true);
+    const sc = this.scrollRef.current; if (sc) sc.removeEventListener('wheel', this.onWheel);
+    clearTimeout(this.alertT); clearTimeout(this.toastT); clearTimeout(this.refitT);
+    this.unhookShell && this.unhookShell();
+    this.mq && this.mq.removeEventListener('change', this.onScheme);
+  }
+  // ---------- desktop shell: drag-and-drop, "open with", window title, flush on close ----------
+  hookShell() {
+    const isFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+    let depth = 0;
+    const over = e => { if (isFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } };
+    const enter = e => { if (isFiles(e)) { depth++; if (!this.state.dropping) this.setState({ dropping: true }); } };
+    const leave = e => { if (isFiles(e) && --depth <= 0) { depth = 0; this.setState({ dropping: false }); } };
+    const drop = e => {
+      if (!isFiles(e)) return; e.preventDefault(); depth = 0; this.setState({ dropping: false });
+      [...e.dataTransfer.files].filter(f => isPdfName(f.name) || f.type === 'application/pdf').forEach(f => this.openFileObj(f));
+    };
+    const flush = () => { if (this.docLoaded) { clearTimeout(this.saveT); this.persist(); } };
+    window.addEventListener('dragover', over); window.addEventListener('dragenter', enter); window.addEventListener('dragleave', leave); window.addEventListener('drop', drop);
+    window.addEventListener('beforeunload', flush);
+    const api = window.studyReader;
+    if (api) { api.onOpenFile(f => { this.openChain = (this.openChain || Promise.resolve()).then(() => this.openDoc({ data: f.data, name: f.name.replace(/\.pdf$/i, '') })); }); api.onRequestClose && api.onRequestClose(() => this.requestClose()); api.ready(); }
+    this.unhookShell = () => {
+      window.removeEventListener('dragover', over); window.removeEventListener('dragenter', enter); window.removeEventListener('dragleave', leave); window.removeEventListener('drop', drop);
+      window.removeEventListener('beforeunload', flush);
+    };
+  }
+  // files open one after another: each openDoc supersedes the previous one, so a batch must not overlap
+  requestClose() {
+    const s = this.state, api = window.studyReader;
+    if (s.docId && (s.anno !== s.savedAnno || s.tags !== s.savedTags)) this.setState({ modal: 'close', fileMenu: false, fontMenu: false, searchOpen: false, lockMenu: false });
+    else { clearTimeout(this.saveT); this.persist(); api && api.confirmClose(); }
+  }
+  openFileObj(f) {
+    this.openChain = (this.openChain || Promise.resolve()).then(async () => {
+      try { await this.openDoc({ data: new Uint8Array(await f.arrayBuffer()), name: f.name.replace(/\.pdf$/i, '') }); }
+      catch (e) { this.flash('Couldn\'t read that file'); }
+    });
+    return this.openChain;
+  }
+  // keep "fit to width" live while the window or panels resize, until the reader zooms by hand
+  refit() {
+    if (!this.autoFit || this.loadingDoc || !NP) return;
+    clearTimeout(this.refitT);
+    this.refitT = setTimeout(() => {
+      const sc = this.scrollRef.current; if (!sc) return;
+      const z = Math.max(0.3, Math.min(1.3, (sc.clientWidth - 40) / this.L.W));
+      if (Math.abs(z - this.state.zoom) > 0.004) this.setZoom(z, null, true);
+    }, 40);
+  }
+  componentDidUpdate(pp, ps0) {
+    const s = this.state, ps = ps0 || this._prev || s; this._prev = s;
+    if (ps.fileName !== s.fileName || ps.docId !== s.docId) document.title = s.docId && s.fileName ? s.fileName + '.pdf — Study Reader' : 'Study Reader';
+    if (ps.page !== s.page || ps.zoom !== s.zoom || ps.left !== s.left || ps.right !== s.right || ps.view !== s.view || ps.coverSep !== s.coverSep || ps.vw !== s.vw || ps.numPages !== s.numPages) this.queueMeasure();
+    if (ps.anno !== s.anno || ps.tags !== s.tags || ps.savedSigs !== s.savedSigs || ps.prot !== s.prot || ps.fileName !== s.fileName) {
+      clearTimeout(this.saveT); this.saveT = setTimeout(() => this.persist(), 400);
+    }
+    if (!this.loadingDoc && (ps.view !== s.view || ps.coverSep !== s.coverSep)) { this.repaint(); const p = s.page; this.fit(() => this.goPage(p, false)); }
+    if (ps.focusId !== s.focusId && s.focusId) setTimeout(() => this.setState({ focusId: null }), 300);
+  }
+  queueMeasure() { cancelAnimationFrame(this.mRaf); clearTimeout(this.mT); this.mRaf = requestAnimationFrame(() => this.measureBar()); this.mT = setTimeout(() => this.measureBar(), 30); }
+  measureBar() {
+    const bar = this.barRef.current, sc = this.scrollRef.current, cl = this.clusterRef.current, st = this.stageRef.current; if (!bar || !sc || !cl || !st) return;
+    const br = bar.getBoundingClientRect(), sr = sc.getBoundingClientRect(), pg = st.querySelector('[data-page="' + (this.state.view === 'spread' && this.state.coverSep === false ? 1 : this.state.page) + '"]');
+    const wr = st.parentElement.getBoundingClientRect();
+    let cx;
+    if (wr.width <= sc.clientWidth + 1) {
+      if (this.state.view === 'spread') cx = wr.left + wr.width / 2;
+      else if (pg) { const p = pg.getBoundingClientRect(); cx = p.left + p.width / 2; } else cx = wr.left + wr.width / 2;
+    } else cx = sr.left + sc.clientWidth / 2;
+    cx -= br.left;
+    const W = br.width, cw = cl.getBoundingClientRect().width, PAD = 16, GAPC = 16;
+    const lc = this.leftColRef.current, rc = this.rightRef.current, smin = this.state.vw >= 1180 ? 140 : 96;
+    const needL = lc && lc.lastElementChild ? lc.lastElementChild.getBoundingClientRect().width : 120;
+    const needR = rc ? [...rc.children].reduce((acc, c) => { const f = c.style.flex; if (f && f.indexOf('1 1 0') === 0) return acc; return acc + (c.querySelector && c.querySelector('input[aria-label="Search document"]') ? smin : c.getBoundingClientRect().width); }, 0) + Math.max(0, rc.children.length - 1) * 8 : 300;
+    let L = cx - cw / 2 - PAD - GAPC;
+    const maxL = W - PAD * 2 - GAPC * 2 - cw - needR;
+    let cols;
+    if (maxL < needL) cols = 'minmax(0,1fr) auto max-content';
+    else { L = Math.max(needL, Math.min(maxL, L)); cols = (Math.round(L * 2) / 2) + 'px auto minmax(0,1fr)'; }
+    if (cols !== this.state.barCols || this.state.barPadL !== PAD || this.state.barPadR !== PAD) this.setState({ barCols: cols, barPadL: PAD, barPadR: PAD });
+  }
+  persist() {
+    const s = this.state;
+    try { localStorage.setItem(TAGS_KEY, JSON.stringify(s.tags)); } catch (e) {}
+    if (!s.docId) return;
+    try { localStorage.setItem(keyFor(s.docId), JSON.stringify({ anno: s.anno, fileName: s.fileName, manualAt: s.manualAt, dirty: s.anno !== s.savedAnno || s.tags !== s.savedTags, savedSigs: s.savedSigs, prot: s.prot, at: Date.now() })); } catch (e) {}
+  }
+  savePref(p) { Object.assign(prefs, p); try { localStorage.setItem(PREF, JSON.stringify(prefs)); } catch (e) {} }
+
+  // ---------- pdf ----------
+  async openDoc(src) {
+    const gen = this.gen = (this.gen || 0) + 1;
+    if (this.docLoaded) { clearTimeout(this.saveT); this.persist(); }
+    try {
+      this.setState({ pdfStatus: 'Opening PDF…', fileMenu: false });
+      const pdfjs = this.pdfjs || (this.pdfjs = await import(PDFJS + 'pdf.min.mjs'));
+      pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
+      const doc = await pdfjs.getDocument(src.url ? { url: src.url } : { data: src.data.slice() }).promise;
+      if (gen !== this.gen) return;
+      const id = src.id || ('f' + ((doc.fingerprints && doc.fingerprints[0]) || uid()));
+      if (!this.srcs[id]) this.srcs[id] = { url: src.url, data: src.data, name: src.name };
+      const rs = doc.numPages > 40 ? 1.25 : RS, vps = [];
+      for (let i = 1; i <= doc.numPages; i++) { const p = await doc.getPage(i), v1 = p.getViewport({ scale: 1 }); vps.push({ p, sc: rs * PW / v1.width, rs, h: Math.round(PW * v1.height / v1.width) }); }
+      if (gen !== this.gen) return;
+      NP = doc.numPages; HS = {}; vps.forEach((v, i) => { HS[i + 1] = v.h; }); HSV++;
+      this.bmp = {}; this.words = {}; this.thumbs = {}; this.hist = []; this.fut = []; this.doc = doc;
+      for (let n = 1; n <= 2000; n++) { const l = this.layerEl(n); if (!l) break; l.textContent = ''; }
+      let saved = null; try { saved = JSON.parse(localStorage.getItem(keyFor(id)) || 'null'); } catch (e) {}
+      const cur = this.state.tabs.map(t => t.id === this.state.docId ? { ...t, name: this.state.fileName } : t);
+      const tabs = cur.some(t => t.id === id) ? cur : [...cur, { id, name: src.name }];
+      const first = !this.state.tabs.length;
+      const base = { tabs, docId: id, numPages: NP, page: 1, pageInput: '1', selMenu: null, activeHl: null, selSig: null, tagPick: null, search: { q: '', hits: [], idx: 0 }, searchOpen: false, toc: [], tool: 'select' };
+      if (first && !this.state.left && window.innerWidth >= 900) base.left = 'toc';
+      if (saved && saved.anno) {
+        const anno = { ...EMPTY, ...saved.anno };
+        Object.assign(base, { anno, savedAnno: saved.dirty ? EMPTY : anno, fileName: saved.fileName || src.name, manualAt: saved.manualAt || null, prot: saved.prot || { ...PROT0 }, locked: !!(saved.prot && saved.prot.on) });
+        if (saved.savedSigs) base.savedSigs = saved.savedSigs;
+      } else Object.assign(base, { anno: EMPTY, savedAnno: EMPTY, fileName: src.name, manualAt: null, prot: { ...PROT0 }, locked: false });
+      this.loadingDoc = true;
+      await new Promise(r => this.setState(base, r));
+      this.loadingDoc = false; this.docLoaded = true;
+      await new Promise(r => this.fit(r));
+      this.measureBar();
+      const sc = this.scrollRef.current; if (sc) sc.scrollTop = 0;
+      this.buildToc(doc, gen);
+      await this.renderPages(vps, id, gen);
+      if (gen === this.gen) this.showAlert('Opened', `${src.name}.pdf · ${NP} page${NP === 1 ? '' : 's'}. Annotations for this file are kept on this device.`);
+    } catch (err) {
+      console.warn('PDF load failed', err && err.message);
+      if (gen === this.gen) {
+        this.loadingDoc = false; this.setState({ pdfStatus: '' });
+        const pw = err && err.name === 'PasswordException';
+        this.flash(pw ? 'That PDF has its own password and can\'t be opened here' : 'Couldn\'t open that file. Is it a PDF?');
+      }
+    }
+  }
+  async renderPages(vps, id, gen) {
+    const ok = id === 'default' ? OCR_KEY : OCR_KEY + ':' + id; let cache = {};
+    try { cache = JSON.parse(localStorage.getItem(ok) || '{}'); } catch (e) {}
+    const need = [], Util = this.pdfjs.Util;
+    for (let i = 1; i <= vps.length; i++) {
+      if (gen !== this.gen) return;
+      const { p, sc, rs } = vps[i - 1], vp = p.getViewport({ scale: sc });
+      const c = this.canvasEl(i); if (!c) continue;
+      c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      await p.render({ canvasContext: c.getContext('2d'), viewport: vp, intent: 'print' }).promise;
+      if (gen !== this.gen) return;
+      this.bmp[i] = c;
+      try { const t = document.createElement('canvas'); t.width = 240; t.height = Math.round(240 * c.height / c.width); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); this.thumbs[i] = t.toDataURL('image/jpeg', 0.82); } catch (e) {}
+      // batch UI updates so a long document doesn't re-render the whole reader once per page
+      const now = performance.now();
+      if (now - (this.lastStatusAt || 0) > 160 || i === vps.length) { this.lastStatusAt = now; this.setState(st => ({ pdfStatus: `Rendering page ${i} of ${vps.length}…`, thumbV: (st.thumbV || 0) + 1 })); }
+      const tc = await p.getTextContent();
+      if (tc.items.some(it => it.str.trim())) {
+        this.buildLayer(i, tc.items.filter(it => it.str.trim()).map(it => {
+          const t = Util.transform(vp.transform, it.transform), fh = Math.hypot(t[2], t[3]) / rs;
+          return [it.str, t[4] / rs, t[5] / rs - fh, it.width * vp.scale / rs, fh];
+        }));
+      } else if (cache[i]) this.buildLayer(i, cache[i]);
+      else need.push([i, c]);
+    }
+    if (need.length) {
+      this.setState({ pdfStatus: 'Reading text from scanned pages…' });
+      await new Promise((res, rej) => { if (window.Tesseract) return res(); const s = document.createElement('script'); s.src = VENDOR + 'tesseract/tesseract.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+      const worker = await window.Tesseract.createWorker('eng', 1, { workerPath: VENDOR + 'tesseract/worker.min.js', corePath: VENDOR + 'tesseract', langPath: VENDOR + 'tesseract', workerBlobURL: false, cacheMethod: 'none' });
+      for (let j = 0; j < need.length; j++) {
+        if (gen !== this.gen) break;
+        const [i, c] = need[j], k = c.width / PW;
+        this.setState({ pdfStatus: `Reading text · page ${j + 1} of ${need.length}` });
+        const { data } = await worker.recognize(c);
+        const words = (data.words || []).filter(w => w.text.trim() && w.confidence > 25).map(w => {
+          const lb = (w.line && w.line.bbox) || w.bbox;
+          return [w.text, +(w.bbox.x0 / k).toFixed(1), +(lb.y0 / k).toFixed(1), +((w.bbox.x1 - w.bbox.x0) / k).toFixed(1), +((lb.y1 - lb.y0) / k).toFixed(1)];
+        });
+        cache[i] = words; try { localStorage.setItem(ok, JSON.stringify(cache)); } catch (e) {}
+        this.buildLayer(i, words);
+      }
+      await worker.terminate();
+    }
+    if (gen !== this.gen) return;
+    if (!this.state.toc.length) this.setState({ toc: this.fallbackToc() });
+    this.setState({ pdfStatus: '' });
+  }
+  async buildToc(doc, gen) {
+    try {
+      const ol = await doc.getOutline(); if (!ol || !ol.length) return;
+      const out = [];
+      for (const it of ol.slice(0, 120)) {
+        let dest = it.dest; if (typeof dest === 'string') dest = await doc.getDestination(dest);
+        if (!dest || !dest[0]) continue;
+        const idx = typeof dest[0] === 'number' ? dest[0] : await doc.getPageIndex(dest[0]);
+        out.push({ label: it.title, page: idx + 1 });
+      }
+      if (out.length && gen === this.gen) this.setState({ toc: out });
+    } catch (e) {}
+  }
+  fallbackToc() {
+    const out = [];
+    for (let n = 1; n <= NP; n++) {
+      const w = (this.words[n] || []).slice().sort((a, b) => a[2] - b[2] || a[1] - b[1]); let label = '';
+      if (w.length) { const y0 = w[0][2]; label = w.filter(x => Math.abs(x[2] - y0) < 4).sort((a, b) => a[1] - b[1]).map(x => x[0]).join(' ').replace(/\s+/g, ' ').trim().slice(0, 64); }
+      out.push({ label: label || `Page ${n}`, page: n });
+    }
+    return out;
+  }
+  tocAt(n) { const t = this.state.toc.filter(x => x.page === n).pop(); return t && t.label.trim() && t.label !== `Page ${n}` ? t.label : ''; }
+  secLabel(n) { const t = this.tocAt(n); return t ? `p. ${pad(n)} · ${t}` : `p. ${pad(n)}`; }
+  secTitle(n) { return this.tocAt(n) || `Page ${n}`; }
+  switchTab(id) {
+    if (id === this.state.docId) return;
+    const s = this.srcs[id]; if (s) this.openDoc({ ...s, id });
+  }
+  closeTab(id) {
+    const tabs = this.state.tabs, i = tabs.findIndex(t => t.id === id); if (i < 0) return;
+    const rest = tabs.filter(t => t.id !== id);
+    if (id === this.state.docId) {
+      clearTimeout(this.saveT); this.persist(); this.docLoaded = false;
+      if (!rest.length) this.closeAll();
+      else { const next = rest[Math.min(i, rest.length - 1)]; this.setState({ tabs: rest }, () => this.openDoc({ ...this.srcs[next.id], id: next.id })); }
+    } else this.setState({ tabs: rest });
+    delete this.srcs[id];
+  }
+  // back to the empty state once the last tab closes
+  closeAll() {
+    this.gen = (this.gen || 0) + 1; NP = 0; HS = {}; HSV++;
+    this.bmp = {}; this.words = {}; this.thumbs = {}; this.hist = []; this.fut = []; this.doc = null; this.loadingDoc = false;
+    this.setState({ tabs: [], docId: null, numPages: 0, fileName: '', page: 1, pageInput: '1', toc: [], anno: EMPTY, savedAnno: EMPTY, manualAt: null, prot: { ...PROT0 }, locked: false, pdfStatus: '', tool: 'select', selMenu: null, activeHl: null, selSig: null, tagPick: null, search: { q: '', hits: [], idx: 0 }, searchOpen: false });
+  }
+  pickFile = () => { this.setState({ fileMenu: false }); const el = this.fileRef.current; if (el) el.click(); };
+  onOpenFile = e => {
+    const files = [...(e.target.files || [])]; e.target.value = '';
+    files.forEach(f => this.openFileObj(f));
+  };
+  exportNotes = () => {
+    const name = this.state.fileName + ' — notes';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([this.mdNotes()], { type: 'text/markdown' })); a.download = name + '.md'; a.click();
+    this.setState({ fileMenu: false }); this.showAlert('Notes exported', `${name}.md downloaded with your highlights, notes and writing grouped by page.`);
+  };
+  canvasEl(n) { return this.stageRef.current && this.stageRef.current.querySelector(`[data-canvas="${n}"]`); }
+  layerEl(n) { return this.stageRef.current && this.stageRef.current.querySelector(`[data-textlayer="${n}"]`); }
+  repaint() {
+    for (let n = 1; n <= NP; n++) {
+      const c = this.canvasEl(n), b = this.bmp[n];
+      if (c && b && c !== b) { c.width = b.width; c.height = b.height; c.getContext('2d').drawImage(b, 0, 0); this.bmp[n] = c; }
+      const l = this.layerEl(n); if (l && this.words[n] && !l.childNodes.length) this.buildLayer(n, this.words[n]);
+    }
+  }
+  buildLayer(n, words) {
+    this.words[n] = words;
+    const el = this.layerEl(n); if (!el) return;
+    const ctx = this.mctx || (this.mctx = document.createElement('canvas').getContext('2d'));
+    el.textContent = '';
+    words.forEach(([t, x, y, w, hh], i) => {
+      const sp = document.createElement('span'); sp.textContent = t;
+      ctx.font = `${hh}px sans-serif`; const mw = ctx.measureText(t).width || 1;
+      sp.style.cssText = `left:${x}px;top:${y}px;font-size:${hh}px;transform:scaleX(${(w / mw).toFixed(3)})`;
+      el.appendChild(sp); if (i < words.length - 1) el.appendChild(document.createTextNode(' '));
+    });
+  }
+  pageIndex(page) {
+    const el = this.layerEl(page); if (!el) return null;
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [], starts = []; let n, str = '';
+    while ((n = w.nextNode())) { nodes.push(n); starts.push(str.length); str += n.data; }
+    return { nodes, starts, str, low: str.toLowerCase() };
+  }
+  rangeAt(ix, i, len) {
+    const loc = off => { let k = ix.starts.length - 1; while (k > 0 && ix.starts[k] > off) k--; return [ix.nodes[k], off - ix.starts[k]]; };
+    const [a, ao] = loc(i), [b, bo] = loc(i + len);
+    const r = document.createRange(); r.setStart(a, Math.min(ao, a.data.length)); r.setEnd(b, Math.min(bo, b.data.length)); return r;
+  }
+
+  // ---------- geometry (annotations are stored page-relative) ----------
+  pt(e) { const r = this.stageRef.current.getBoundingClientRect(), s = r.width / this.L.W; return [(e.clientX - r.left) / s, (e.clientY - r.top) / s]; }
+  pageAt(x, y) {
+    let best = 1, bd = Infinity; const P = this.L.pos;
+    for (let n = 1; n <= NP; n++) { const p = P[n], dx = Math.max(p.x - x, 0, x - p.x - PW), dy = Math.max(p.y - y, 0, y - p.y - (HS[n] || PH)), d = dx * dx + dy * dy; if (d < bd) { bd = d; best = n; } }
+    return best;
+  }
+  toLocal(x, y) { const n = this.pageAt(x, y), p = this.L.pos[n]; return { page: n, x: x - p.x, y: y - p.y }; }
+  rangeRects(range, page) {
+    const el = this.stageRef.current.querySelector(`[data-page="${page}"]`); if (!el) return [];
+    const pr = el.getBoundingClientRect(), s = pr.width / PW;
+    const raw = [...range.getClientRects()].filter(r => r.width > 1 && r.height > 1)
+      .map(r => ({ x: (r.left - pr.left) / s, y: (r.top - pr.top) / s, w: r.width / s, h: r.height / s }))
+      .filter(r => r.y > -4 && r.y < (HS[page] || PH) && r.x > -4 && r.x < PW)
+      .sort((a, b) => a.y - b.y || a.x - b.x);
+    const out = [];
+    raw.forEach(r => {
+      const o = out.find(o => Math.abs(o.y - r.y) < 6 && r.x <= o.x + o.w + 14 && r.x + r.w >= o.x - 14);
+      if (o) { const x1 = Math.min(o.x, r.x), x2 = Math.max(o.x + o.w, r.x + r.w), y1 = Math.min(o.y, r.y), y2 = Math.max(o.y + o.h, r.y + r.h); Object.assign(o, { x: x1, y: y1, w: x2 - x1, h: y2 - y1 }); }
+      else out.push({ ...r });
+    });
+    return out.map(r => ({ x: +r.x.toFixed(1), y: +r.y.toFixed(1), w: +r.w.toFixed(1), h: +r.h.toFixed(1) }));
+  }
+  findRange(page, needle) { const ix = this.pageIndex(page); if (!ix) return null; const i = ix.low.indexOf(needle.toLowerCase()); return i < 0 ? null : this.rangeAt(ix, i, needle.length); }
+  scrollTo(page, y, smooth = true) {
+    const sc = this.scrollRef.current, wrap = this.stageRef.current && this.stageRef.current.parentElement; if (!sc || !wrap) return;
+    const p = this.L.pos[page] || { y: 0 };
+    sc.scrollTo({ top: Math.max(0, wrap.offsetTop + (p.y + y) * this.state.zoom - sc.clientHeight * 0.3), behavior: smooth ? 'smooth' : 'auto' });
+  }
+  goPage(n, smooth = true) {
+    if (!NP) return;
+    n = Math.max(1, Math.min(NP, n | 0));
+    const sc = this.scrollRef.current, wrap = this.stageRef.current && this.stageRef.current.parentElement; if (!sc || !wrap) return;
+    sc.scrollTo({ top: wrap.offsetTop + this.L.pos[n].y * this.state.zoom - 12, behavior: smooth ? 'smooth' : 'auto' });
+    this.setState({ page: n, pageInput: String(n) });
+  }
+  stepPage(d) {
+    if (!NP) return;
+    const rows = this.L.rows, p = this.state.page, ri = Math.max(0, rows.findIndex(r => r.includes(p))), nr = Math.max(0, Math.min(rows.length - 1, ri + d));
+    this.goPage(rows[nr][0]);
+  }
+  setZoom(z, cb, auto) {
+    this.autoFit = !!auto;
+    z = Math.max(0.3, Math.min(2.4, z));
+    const sc = this.scrollRef.current, wrap = this.stageRef.current && this.stageRef.current.parentElement; if (!sc || !wrap) return;
+    const old = this.state.zoom, cy = (sc.scrollTop - wrap.offsetTop + sc.clientHeight / 2) / old;
+    this.setState({ zoom: z }, () => { sc.scrollTop = wrap.offsetTop + cy * z - sc.clientHeight / 2; cb && cb(); });
+  }
+  fit(cb) { const sc = this.scrollRef.current; if (!sc) return; this.setZoom(Math.min(1.3, (sc.clientWidth - 40) / this.L.W), cb, true); }
+
+  // ---------- history ----------
+  commit(fn) { const prev = this.state.anno; const next = fn(prev); this.hist.push(prev); if (this.hist.length > 120) this.hist.shift(); this.fut = []; this.setState({ anno: next }); }
+  patchAnno(fn) { this.setState(s => ({ anno: fn(s.anno) })); }
+  undo = () => { if (!this.hist.length) return; this.fut.push(this.state.anno); this.setState({ anno: this.hist.pop(), activeHl: null, selSig: null }); };
+  redo = () => { if (!this.fut.length) return; this.hist.push(this.state.anno); this.setState({ anno: this.fut.pop() }); };
+  upd(kind, id, p) { this.patchAnno(a => ({ ...a, [kind]: a[kind].map(i => i.id === id ? { ...i, ...p } : i) })); }
+  del(kind, id) { this.commit(a => ({ ...a, [kind]: a[kind].filter(i => i.id !== id), stickies: kind === 'hls' ? a.stickies.filter(s => s.anchor !== id) : (kind === 'stickies' ? a.stickies.filter(i => i.id !== id) : a.stickies) })); }
+  textFocus = () => { this.textSnap = this.state.anno; };
+  textBlur = () => { if (this.textSnap && this.textSnap !== this.state.anno) { this.hist.push(this.textSnap); this.fut = []; } this.textSnap = null; };
+  setCat(kind, id, cid) {
+    this.commit(a => {
+      const it = a[kind].find(x => x.id === id); if (!it) return a;
+      const o = { ...a, [kind]: a[kind].map(x => x.id === id ? { ...x, cat: cid } : x) };
+      if (kind === 'hls') o.stickies = a.stickies.map(x => x.anchor === id ? { ...x, cat: cid } : x);
+      if (kind === 'stickies' && it.anchor) o.hls = a.hls.map(x => x.id === it.anchor ? { ...x, cat: cid } : x);
+      return o;
+    });
+  }
+
+  // ---------- creation ----------
+  addHl(data, catId, withNote) {
+    const h = { id: uid(), page: data.page, rects: data.rects, text: data.text, cat: catId, t: Date.now() };
+    let note = null;
+    this.commit(a => { note = withNote ? { id: uid(), text: '', cat: catId, anchor: h.id, page: h.page, collapsed: false } : null; return { ...a, hls: [...a.hls, h], stickies: note ? [...a.stickies, note] : a.stickies }; });
+    this.setState({ selMenu: null, cat: catId, focusId: note ? note.id : null });
+    const sel = window.getSelection(); sel && sel.removeAllRanges();
+  }
+  noteForHl(h) {
+    const ex = this.state.anno.stickies.find(s => s.anchor === h.id);
+    if (ex) { if (ex.collapsed) this.upd('stickies', ex.id, { collapsed: false }); this.setState({ focusId: ex.id, activeHl: null }); return; }
+    const st = { id: uid(), text: '', cat: h.cat, anchor: h.id, page: h.page, collapsed: false };
+    this.commit(a => ({ ...a, stickies: [...a.stickies, st] }));
+    this.setState({ focusId: st.id, activeHl: null });
+  }
+  // ---------- selection (snaps to whole words) ----------
+  onStageDown = e => {
+    if (e.target.closest && e.target.closest('[data-pop]')) return;
+    if (this.state.selMenu || this.state.activeHl || this.state.selSig) this.setState({ selMenu: null, activeHl: null, selSig: null });
+  };
+  onStageUp = () => {
+    const tool = this.state.tool; if (tool !== 'select' && tool !== 'highlight') return;
+    setTimeout(() => {
+      const sel = window.getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+      const range = sel.getRangeAt(0), stage = this.stageRef.current;
+      if (!stage.contains(range.commonAncestorContainer)) return;
+      this.snapWords(range); sel.removeAllRanges(); sel.addRange(range);
+      const text = sel.toString().replace(/\s+/g, ' ').trim(); if (!text) return;
+      const sn = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
+      const pel = sn.closest('[data-page]'); if (!pel) return;
+      const page = +pel.dataset.page, rects = this.rangeRects(range, page); if (!rects.length) return;
+      const data = { rects, text, page };
+      if (this.state.tool === 'highlight') this.addHl(data, this.state.cat);
+      else this.setState({ selMenu: data, activeHl: null });
+    }, 0);
+  };
+  snapWords(r) {
+    const a = r.startContainer, b = r.endContainer;
+    if (a.nodeType === 3) { let o = r.startOffset; while (o < a.data.length && /\s/.test(a.data[o])) o++; while (o > 0 && /\S/.test(a.data[o - 1])) o--; r.setStart(a, o); }
+    if (b.nodeType === 3) { let o = r.endOffset; while (o > 0 && /\s/.test(b.data[o - 1])) o--; while (o < b.data.length && /\S/.test(b.data[o])) o++; r.setEnd(b, o); }
+  }
+
+  // ---------- ink ----------
+  inkDown = e => {
+    if (this.state.penOnly && e.pointerType === 'touch') return;
+    e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId);
+    const [x, y] = this.pt(e);
+    if (this.state.tool === 'eraser') { this.erasing = { snap: this.state.anno, changed: false }; this.eraseAt(x, y); return; }
+    const tg = this.tagOf(this.state.penCat);
+    this.drawing = { pts: [[x, y]], pr: [e.pressure || 0.5], pen: e.pointerType === 'pen', color: tg.ink, w: this.state.penW };
+    const p = this.liveRef.current;
+    if (p) { p.style.stroke = tg.ink; p.style.strokeWidth = this.drawing.w; p.setAttribute('d', `M${x} ${y} L${x + 0.1} ${y}`); }
+  };
+  inkMove = e => {
+    if (this.erasing) { const [x, y] = this.pt(e); this.eraseAt(x, y); return; }
+    const d = this.drawing; if (!d) return;
+    const ne = e.nativeEvent, evs = ne.getCoalescedEvents ? ne.getCoalescedEvents() : [ne];
+    (evs.length ? evs : [ne]).forEach(ev => { const [x, y] = this.pt(ev); const l = d.pts[d.pts.length - 1]; if (Math.hypot(x - l[0], y - l[1]) < 1.2) return; d.pts.push([x, y]); d.pr.push(ev.pressure || 0.5); });
+    this.liveRef.current && this.liveRef.current.setAttribute('d', pathD(d.pts));
+  };
+  inkUp = () => {
+    if (this.erasing) { const er = this.erasing; this.erasing = null; if (er.changed) { this.hist.push(er.snap); this.fut = []; } return; }
+    const d = this.drawing; this.drawing = null; if (!d) return;
+    this.liveRef.current && this.liveRef.current.setAttribute('d', '');
+    if (d.pts.length < 2) d.pts.push([d.pts[0][0] + 0.2, d.pts[0][1]]);
+    const avg = d.pr.reduce((a, b) => a + b, 0) / d.pr.length, w = d.pen ? +(d.w * (0.55 + avg)).toFixed(2) : d.w;
+    const loc = this.toLocal(d.pts[0][0], d.pts[0][1]), o = this.L.pos[loc.page];
+    const pts = d.pts.map(p => [Math.round((p[0] - o.x) * 10) / 10, Math.round((p[1] - o.y) * 10) / 10]);
+    this.commit(a => ({ ...a, strokes: [...a.strokes, { id: uid(), pts, color: d.color, cat: this.state.penCat, w, page: loc.page }] }));
+  };
+  eraseAt(x, y) {
+    const st = this.state.anno.strokes, P = this.L.pos;
+    const keep = st.filter(s => { const o = P[s.page]; return !s.pts.some(p => Math.hypot(p[0] + o.x - x, p[1] + o.y - y) < 9 + s.w / 2); });
+    if (keep.length !== st.length) { this.erasing.changed = true; this.patchAnno(a => ({ ...a, strokes: keep })); }
+  }
+
+  // ---------- placement & drag (re-parents to the page under the drop point) ----------
+  placeAt = e => {
+    const [sx, sy] = this.pt(e), t = this.state.tool, id = uid();
+    if (t === 'note') { const l = this.toLocal(sx - 24, sy - 14); this.commit(a => ({ ...a, stickies: [...a.stickies, { id, ...l, text: '', cat: this.state.noteCat, anchor: null, collapsed: false }] })); this.setState({ focusId: id, tool: 'select' }); }
+    if (t === 'text') { const l = this.toLocal(sx - 30, sy - 14); this.commit(a => ({ ...a, texts: [...a.texts, { id, ...l, text: '', cat: this.state.textCat }] })); this.setState({ focusId: id, tool: 'select' }); }
+    if (t === 'sign') {
+      const ps = this.state.pendingSig; if (!ps) { this.setState({ modal: 'sign' }); return; }
+      const ratio = ps.kind === 'type' ? this.sigRatio(ps.text) : 0, w = ps.kind === 'type' ? Math.min(560, Math.round(34 * ratio + 18)) : 210, l = this.toLocal(sx - w / 2, sy - 36);
+      this.commit(a => ({ ...a, sigs: [...a.sigs, { id, ...l, w, ratio, kind: ps.kind, data: ps.data, text: ps.text, color: ps.color, dateLabel: ps.date ? fmtDate() : '', label: ps.label !== false }] }));
+      this.setState({ tool: 'select', selSig: id }); this.flash('Signed. Drag to move, use the corner to resize.');
+    }
+  };
+  startDrag(kind, id, e, mode) {
+    e.stopPropagation(); if (e.button !== undefined && e.button !== 0) return;
+    const [x, y] = this.pt(e), it = this.state.anno[kind].find(i => i.id === id); if (!it) return;
+    const o = this.L.pos[it.page];
+    this.drag = { kind, id, mode, sx: x, sy: y, ox: it.x + o.x, oy: it.y + o.y, ow: it.w, snap: this.state.anno, moved: false };
+    window.addEventListener('pointermove', this.onDragMove); window.addEventListener('pointerup', this.onDragUp);
+    if (kind === 'sigs') this.setState({ selSig: id });
+  }
+  onDragMove = e => {
+    const d = this.drag; if (!d) return;
+    const [x, y] = this.pt(e); if (!d.moved && Math.hypot(x - d.sx, y - d.sy) < 2) return; d.moved = true;
+    if (d.mode === 'resize') { this.upd(d.kind, d.id, { w: Math.max(90, Math.min(720, d.ow + (x - d.sx))) }); return; }
+    const nx = d.ox + x - d.sx, ny = d.oy + y - d.sy, n = this.pageAt(nx + 20, ny + 14), o = this.L.pos[n];
+    this.upd(d.kind, d.id, { page: n, x: nx - o.x, y: ny - o.y });
+  };
+  onDragUp = () => {
+    const d = this.drag; this.drag = null;
+    window.removeEventListener('pointermove', this.onDragMove); window.removeEventListener('pointerup', this.onDragUp);
+    if (d && d.moved) { this.hist.push(d.snap); this.fut = []; }
+  };
+
+  // ---------- search ----------
+  runSearch(q) {
+    const hits = [];
+    if (q.trim().length >= 2) {
+      const ql = q.toLowerCase();
+      for (let p = 1; p <= NP && hits.length < 200; p++) {
+        const ix = this.pageIndex(p); if (!ix) continue;
+        let i = ix.low.indexOf(ql);
+        while (i >= 0 && hits.length < 200) {
+          const rects = this.rangeRects(this.rangeAt(ix, i, q.length), p);
+          if (rects.length) hits.push({ id: uid(), page: p, rects, before: ix.str.slice(Math.max(0, i - 36), i), match: ix.str.slice(i, i + q.length), after: ix.str.slice(i + q.length, i + q.length + 46) });
+          i = ix.low.indexOf(ql, i + q.length);
+        }
+      }
+    }
+    this.setState(s => ({ search: { ...s.search, hits, idx: 0 } }));
+    if (hits.length) this.scrollTo(hits[0].page, hits[0].rects[0].y);
+  }
+  stepSearch(d) {
+    const s = this.state.search; if (!s.hits.length) return;
+    const idx = (s.idx + d + s.hits.length) % s.hits.length, h = s.hits[idx];
+    this.setState({ search: { ...s, idx } }); this.scrollTo(h.page, h.rects[0].y);
+  }
+
+  // ---------- file ----------
+  showAlert(title, body) { clearTimeout(this.alertT); this.setState({ alert: { title, body } }); this.alertT = setTimeout(() => this.setState({ alert: null }), 6000); }
+  countMarks(a) { return a.hls.length + a.stickies.filter(x => !x.anchor).length + a.texts.length + a.strokes.length + a.sigs.length; }
+  doSave = () => {
+    const at = Date.now(), s = this.state, n = this.countMarks(s.anno);
+    this.setState({ savedAnno: s.anno, savedTags: s.tags, manualAt: at, saveMenu: false }, () => this.persist());
+    this.showAlert('Saved', `${s.fileName}.pdf · ${n === 1 ? '1 annotation' : n + ' annotations'} saved to this device at ${fmtTime(at)}. The original pages are untouched.`);
+  };
+  startRename = () => { this.setState({ renaming: true, nameDraft: this.state.fileName, saveMenu: false }, () => setTimeout(() => { const el = this.renameRef.current; if (el) { el.focus(); el.select(); } }, 20)); };
+  commitRename = () => {
+    if (!this.state.renaming) return;
+    const v = this.state.nameDraft.replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|]/g, '').trim();
+    if (v && v !== this.state.fileName) { this.setState({ fileName: v, renaming: false }); this.flash(`Renamed to ${v}.pdf`); }
+    else this.setState({ renaming: false });
+  };
+  mdNotes() {
+    const { hls, stickies, texts } = this.state.anno, T = id => this.tagOf(id).name;
+    let md = `# Notes — ${this.state.fileName}\n\n`;
+    for (let n = 1; n <= NP; n++) {
+      const hs = hls.filter(h => h.page === n).sort((a, b) => a.rects[0].y - b.rects[0].y), fs = stickies.filter(s => !s.anchor && s.page === n), ts = texts.filter(t => t.page === n && t.text.trim());
+      if (!hs.length && !fs.length && !ts.length) continue;
+      md += `## p. ${pad(n)} — ${this.secTitle(n)}\n\n`;
+      hs.forEach(h => { md += `- **${T(h.cat)}** — "${h.text}"\n`; const st = stickies.find(s => s.anchor === h.id); if (st && st.text) md += `  - ${st.text.replace(/\n/g, ' ')}\n`; });
+      fs.forEach(s => { md += `- **Note (${T(s.cat)})** — ${s.text.replace(/\n/g, ' ')}\n`; });
+      ts.forEach(t => { md += `- **Writing${t.cat ? ' (' + T(t.cat) + ')' : ''}** — ${t.text.replace(/\n/g, ' ')}\n`; });
+      md += '\n';
+    }
+    return md;
+  }
+  confirmSaveAs = () => {
+    const sa = this.state.saveAs, name = sa.name.replace(/\.(pdf|md)$/i, '').replace(/[\\/:*?"<>|]/g, '').trim();
+    if (!name) return;
+    if (sa.fmt === 'md') {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([this.mdNotes()], { type: 'text/markdown' })); a.download = name + '.md'; a.click();
+      this.setState({ modal: null }); this.showAlert('Notes saved', `${name}.md downloaded with your highlights, notes and writing grouped by page.`);
+      return;
+    }
+    this.setState({ fileName: name, modal: null }, () => this.doSave());
+  };
+
+  // ---------- tags ----------
+  openTagEditor(id, after, back) {
+    const t = id ? this.state.tags.find(x => x.id === id) : null;
+    const used = this.state.tags.map(x => x.pal), freePal = PAL.findIndex((p, i) => !used.includes(i));
+    this.tagAfter = after || null; this.tagBack = back || null;
+    this.setState({ modal: 'tag', tagPick: null, selMenu: after ? this.state.selMenu : null, tagEdit: { id: t ? t.id : null, name: t ? t.name : '', pal: t ? t.pal : (freePal < 0 ? 5 : freePal), err: '' } });
+  }
+  saveTag = () => {
+    const e = this.state.tagEdit, name = e.name.trim();
+    if (!name) { this.setState({ tagEdit: { ...e, err: 'Give the tag a name.' } }); return; }
+    if (this.state.tags.some(t => t.id !== e.id && t.name.toLowerCase() === name.toLowerCase())) { this.setState({ tagEdit: { ...e, err: 'A tag with that name already exists.' } }); return; }
+    let id = e.id;
+    if (id) this.setState(s => ({ tags: s.tags.map(t => t.id === id ? { ...t, name, pal: e.pal } : t) }));
+    else { id = 't' + uid(); this.setState(s => ({ tags: [...s.tags, { id, name, pal: e.pal }] })); }
+    const after = this.tagAfter, back = this.tagBack; this.tagAfter = null; this.tagBack = null;
+    this.setState({ modal: back || null }, () => after && after(id));
+  };
+  deleteTag = () => {
+    const id = this.state.tagEdit.id; if (!id) return;
+    if (this.state.tags.length <= 1) { this.setState({ tagEdit: { ...this.state.tagEdit, err: 'Keep at least one tag.' } }); return; }
+    const rest = this.state.tags.filter(t => t.id !== id), fb = rest[0].id;
+    this.commit(a => ({ ...a, hls: a.hls.map(x => x.cat === id ? { ...x, cat: fb } : x), stickies: a.stickies.map(x => x.cat === id ? { ...x, cat: fb } : x), texts: a.texts.map(x => x.cat === id ? { ...x, cat: null } : x), strokes: a.strokes.map(x => x.cat === id ? { ...x, cat: null } : x) }));
+    const s = this.state, fix = v => v === id ? fb : v;
+    this.setState({ tags: rest, cat: fix(s.cat), noteCat: fix(s.noteCat), textCat: s.textCat === id ? null : s.textCat, penCat: s.penCat === id ? null : s.penCat, filter: s.filter === id ? 'all' : s.filter, modal: this.tagBack || null });
+    this.flash(`Deleted tag. Its items moved to ${rest[0].name}.`);
+  };
+
+  // ---------- misc ----------
+  flash(msg) { clearTimeout(this.toastT); this.setState({ toast: msg }); this.toastT = setTimeout(() => this.setState({ toast: '' }), 2600); }
+  setTool(t) {
+    if (t === 'sign' && !this.state.pendingSig) { this.setState({ modal: 'sign', selMenu: null, activeHl: null }); return; }
+    this.setState({ tool: t, selMenu: null, activeHl: null });
+    if (t !== 'select' && t !== 'highlight') { const s = window.getSelection(); s && s.removeAllRanges(); }
+  }
+  handleKey(e) {
+    const tag = e.target && e.target.closest ? e.target.closest('input,textarea,[contenteditable]') : null;
+    const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+    if (mod && k === 'o') { e.preventDefault(); this.pickFile(); return; }
+    if (mod && k === 'w') { e.preventDefault(); if (this.state.docId) this.closeTab(this.state.docId); return; }
+    if (mod && k === 's') { e.preventDefault(); if (e.shiftKey) this.setState({ modal: 'saveas', saveAs: { name: this.state.fileName, fmt: 'pdf' } }); else this.doSave(); return; }
+    if (mod && k === 'f') { e.preventDefault(); const el = this.searchInputRef.current; if (el) { el.focus(); el.select(); } return; }
+    if (tag) return;
+    if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? this.redo() : this.undo(); return; }
+    if (mod && k === 'y') { e.preventDefault(); this.redo(); return; }
+    if (mod && (k === '=' || k === '+')) { e.preventDefault(); this.setZoom(this.state.zoom + 0.1); return; }
+    if (mod && k === '-') { e.preventDefault(); this.setZoom(this.state.zoom - 0.1); return; }
+    if (mod) return;
+    if (k === 'escape') { this.setState({ tool: 'select', selMenu: null, activeHl: null, selSig: null, modal: null, lockMenu: false, tagPick: null, saveMenu: false }); return; }
+    if ((k === 'delete' || k === 'backspace') && (this.state.activeHl || this.state.selSig)) { e.preventDefault(); if (this.state.activeHl) this.del('hls', this.state.activeHl); else this.del('sigs', this.state.selSig); this.setState({ activeHl: null, selSig: null }); return; }
+    if (!this.state.docId) return;
+    const map = { v: 'select', h: 'highlight', p: 'pen', e: 'eraser', n: 'note', t: 'text', s: 'sign' };
+    if (map[k]) this.setTool(map[k]);
+    if (k === 'arrowright') { e.preventDefault(); this.stepPage(1); }
+    if (k === 'arrowleft') { e.preventDefault(); this.stepPage(-1); }
+  }
+
+  // ---------- signature pad ----------
+  sigDown = e => { const c = this.sigCanvasRef.current; if (!c) return; c.setPointerCapture(e.pointerId); const r = c.getBoundingClientRect(), sx = c.width / r.width; this.sigDraw = { ctx: c.getContext('2d'), r, sx, last: [(e.clientX - r.left) * sx, (e.clientY - r.top) * sx] }; };
+  sigMove = e => {
+    const d = this.sigDraw; if (!d) return;
+    const p = [(e.clientX - d.r.left) * d.sx, (e.clientY - d.r.top) * d.sx], pr = e.pointerType === 'pen' ? (e.pressure || 0.5) : 0.5, ctx = d.ctx;
+    ctx.strokeStyle = this.state.sigInk; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = (1.4 + pr * 3.2) * d.sx;
+    ctx.beginPath(); ctx.moveTo(d.last[0], d.last[1]); ctx.lineTo(p[0], p[1]); ctx.stroke(); d.last = p;
+    if (!this.state.sigHasInk) this.setState({ sigHasInk: true });
+  };
+  sigUp = () => { const had = !!this.sigDraw; this.sigDraw = null; const c = this.sigCanvasRef.current; if (had && c && this.state.sigHasInk) this.setState({ sigPreview: this.trimCanvas(c) }); };
+  sigClear = () => { const c = this.sigCanvasRef.current; if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height); this.setState({ sigHasInk: false, sigPreview: null }); };
+  trimCanvas(c) {
+    const ctx = c.getContext('2d'), { width: w, height: h } = c, d = ctx.getImageData(0, 0, w, h).data;
+    let x0 = w, y0 = h, x1 = 0, y1 = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 <= x0) return c.toDataURL();
+    const p = 12, o = document.createElement('canvas'); o.width = x1 - x0 + p * 2; o.height = y1 - y0 + p * 2;
+    o.getContext('2d').drawImage(c, x0 - p, y0 - p, o.width, o.height, 0, 0, o.width, o.height); return o.toDataURL();
+  }
+  sigRatio(t) { const c = this.sctx || (this.sctx = document.createElement('canvas').getContext('2d')); c.font = 'italic 100px ' + SERIF; return Math.max(1, c.measureText(t || '').width / 100); }
+  confirmSig = () => {
+    const s = this.state; let sig = null;
+    if (s.sigTab === 'draw') { if (!s.sigHasInk) { this.flash('Draw your signature first'); return; } sig = { kind: 'img', data: this.trimCanvas(this.sigCanvasRef.current) }; }
+    if (s.sigTab === 'type') { if (!s.sigName.trim()) return; sig = { kind: 'type', text: s.sigName.trim(), color: s.sigInk }; }
+    if (s.sigTab === 'upload') { if (!s.sigImg) { this.flash('Choose an image first'); return; } sig = { kind: 'img', data: s.sigImg }; }
+    const saved = [{ id: uid(), ...sig }, ...s.savedSigs.filter(v => !(v.kind === sig.kind && (v.data || v.text) === (sig.data || sig.text)))].slice(0, 4);
+    this.setState({ pendingSig: { ...sig, date: s.sigDate, label: s.sigLabel }, savedSigs: saved, modal: null, tool: 'sign', sigHasInk: false });
+  };
+  applyProtect = async () => {
+    const f = this.state.pf;
+    if (f.pw.length < 6) { this.setState({ pf: { ...f, err: 'Use at least 6 characters.' } }); return; }
+    if (f.pw !== f.pw2) { this.setState({ pf: { ...f, err: 'Passwords don\'t match.' } }); return; }
+    const hash = await sha(f.pw);
+    this.setState({ prot: { on: true, hash, enc: f.enc, print: f.print, copy: f.copy, annotate: f.annotate }, modal: null, pf: { ...f, pw: '', pw2: '', err: '' } });
+    this.flash(`Protected with ${f.enc}. The password is required next time it opens.`);
+  };
+  doUnlock = async () => {
+    const h = await sha(this.state.unlockPw);
+    if (h === this.state.prot.hash) { this.setState({ locked: false, unlockPw: '', unlockErr: 0 }); this.flash('Unlocked'); }
+    else this.setState(s => ({ unlockErr: s.unlockErr + 1, unlockPw: '' }));
+  };
+
+  renderVals() {
+    const s = this.state, P = this.props, z = s.zoom, A = s.anno, L = this.L, POS = L.pos, T = id => this.tagOf(id);
+    const hlStyle = P.hlStyle ?? 'marker';
+    const drawTool = s.tool === 'pen' || s.tool === 'eraser', placing = ['note', 'text', 'sign'].includes(s.tool);
+    const on = 'var(--sel)', off = 'transparent';
+    const tb = {}; ['select', 'highlight', 'pen', 'eraser', 'note', 'text', 'sign'].forEach(t => tb[t] = s.tool === t ? on : off);
+    const t = {}; Object.keys(tb).forEach(k => t[k] = () => this.setTool(k));
+
+    const pages = Array.from({ length: NP }, (_, i) => ({ key: s.docId + (i + 1), n: i + 1, x: POS[i + 1].x, y: POS[i + 1].y, h: HS[i + 1] || PH }));
+
+    // anchored notes: numbered, stacked in the margin beside their highlight
+    const anchored = A.stickies.filter(x => x.anchor && A.hls.some(h => h.id === x.anchor))
+      .map(x => ({ x, h: A.hls.find(h => h.id === x.anchor) }))
+      .sort((a, b) => a.h.page - b.h.page || a.h.rects[0].y - b.h.rects[0].y);
+    const est = st => st.collapsed ? 34 : 34 + Math.max(92, (st.text || '').split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 26)), 0) * 20.3 + 16);
+    const cols = {}, anchorPos = {}, nums = {};
+    anchored.forEach(({ x, h }, i) => {
+      nums[x.id] = i + 1; nums[h.id] = i + 1;
+      const p = POS[h.page], side = p.side, nx = side === 'r' ? p.x + PW + 24 : p.x - 24 - NW, key = nx + ':' + p.y;
+      const want = p.y + Math.max(0, h.rects[0].y - 8), y = Math.max(want, cols[key] || -1e9);
+      cols[key] = y + est(x) + 10; anchorPos[x.id] = { vx: nx, vy: y, side, h, p };
+    });
+    const hot = s.hoverNote || s.focusId, actHl = s.activeHl;
+
+    const hlRects = [];
+    A.hls.forEach(h => {
+      const c = T(h.cat), o = POS[h.page], note = A.stickies.find(x => x.anchor === h.id), lit = actHl === h.id || (note && hot === note.id);
+      h.rects.forEach((r, i) => hlRects.push({
+        key: h.id + i, x: o.x + r.x, y: o.y + r.y, w: r.w, h: r.h,
+        bg: hlStyle === 'underline' ? 'transparent' : c.fill, bb: hlStyle === 'underline' ? '2px' : '0px', bc: c.deep,
+        ring: lit ? `0 0 0 1.5px ${c.deep}` : 'none', pe: drawTool || placing ? 'none' : 'auto',
+        onClick: e => { e.stopPropagation(); this.setState({ activeHl: h.id, selMenu: null }); }
+      }));
+    });
+    const searchRects = [];
+    s.search.hits.forEach((h, i) => { const o = POS[h.page]; h.rects.forEach((r, j) => searchRects.push({ key: h.id + j, x: o.x + r.x, y: o.y + r.y, w: r.w, h: r.h, bg: i === s.search.idx ? '#F2E3B8' : 'rgba(242,227,184,.45)' })); });
+
+    const links = anchored.map(({ x, h }) => {
+      const ap = anchorPos[x.id], c = T(x.cat), r0 = h.rects[0];
+      const mx = ap.side === 'r' ? ap.p.x + PW - 16 : ap.p.x + 16, my = ap.p.y + r0.y + r0.h / 2;
+      const bx = ap.side === 'r' ? ap.vx : ap.vx + NW, by = ap.vy + 16, sx = mx + (ap.side === 'r' ? 9 : -9), k = (bx - sx) * 0.5;
+      const lit = hot === x.id || actHl === h.id;
+      return { key: x.id, mx, my, ty: my + 3.5, num: nums[x.id], fill: c.fill, deep: c.deep, d: `M${sx} ${my} C ${sx + k} ${my}, ${bx - k} ${by}, ${bx} ${by}`, sw: lit ? 1.2 : 0 };
+    });
+
+    const strokes = A.strokes.map(k => { const o = POS[k.page] || POS[1]; return { key: k.id, d: pathD(k.pts.map(p => [+(p[0] + o.x).toFixed(1), +(p[1] + o.y).toFixed(1)])), color: k.cat ? T(k.cat).ink : (k.color || '#2B2A55'), w: k.w }; });
+
+    const openPick = (kind, id, x, y, cur, allowNone) => this.setState({
+      tagPick: { kind, id, x, y, cur, allowNone }
+    });
+    const stickies = A.stickies.filter(st => !st.anchor || anchorPos[st.id]).map((st, i) => {
+      const c = T(st.cat), ap = anchorPos[st.id], o = POS[st.page] || POS[1];
+      const vx = ap ? ap.vx : o.x + (st.x || 0), vy = ap ? ap.vy : o.y + (st.y || 0), lit = hot === st.id || (ap && actHl === ap.h.id);
+      return {
+        key: st.id, text: st.text, vx, vy, bg: c.fill, deep: c.deep, catName: c.name, pageLabel: 'p. ' + pad(st.page),
+        anchored: !!ap, num: nums[st.id] || '', cursor: ap ? 'default' : 'grab', ring: lit ? `0 0 0 1.5px ${c.deep}, 0 6px 18px rgba(43,42,85,.14)` : 'none',
+        z: s.focusId === st.id || lit ? 30 : 10 + i, open: !st.collapsed, closed: !!st.collapsed, auto: s.focusId === st.id,
+        stop: e => e.stopPropagation(),
+        onEnter: () => this.setState({ hoverNote: st.id }), onLeave: () => this.setState({ hoverNote: null }),
+        onText: e => this.upd('stickies', st.id, { text: e.target.value }), onFocus: this.textFocus, onBlur: this.textBlur,
+        onToggle: () => this.commit(a => ({ ...a, stickies: a.stickies.map(x => x.id === st.id ? { ...x, collapsed: !x.collapsed } : x) })),
+        onTag: () => openPick('stickies', st.id, vx, vy + 32, st.cat, false),
+        onDel: () => this.del('stickies', st.id), onDrag: e => { if (!ap) this.startDrag('stickies', st.id, e); }
+      };
+    });
+    const texts = A.texts.map(x => {
+      const c = T(x.cat), o = POS[x.page] || POS[1], vx = o.x + x.x, vy = o.y + x.y;
+      return {
+        key: x.id, text: x.text, vx, vy, auto: s.focusId === x.id, color: c.ink, fill: x.cat ? c.fill : '#FFFFFF', deep: c.deep, catName: x.cat ? c.name : 'No tag',
+        onTag: () => openPick('texts', x.id, vx + 14, vy + 28, x.cat, true),
+        onText: e => this.upd('texts', x.id, { text: e.target.value }), onFocus: this.textFocus,
+        onBlur: () => { this.textBlur(); setTimeout(() => { const cur = this.state.anno.texts.find(i => i.id === x.id); if (cur && !cur.text.trim() && !(this.state.tagPick && this.state.tagPick.id === x.id)) this.patchAnno(a => ({ ...a, texts: a.texts.filter(i => i.id !== x.id) })); }, 150); },
+        onDel: () => this.del('texts', x.id), onDrag: e => this.startDrag('texts', x.id, e)
+      };
+    });
+    const sigs = A.sigs.map(g => { const o = POS[g.page] || POS[1]; return { key: g.id, vx: o.x + g.x, vy: o.y + g.y, w: g.w, text: g.text, img: g.kind === 'img' ? React.createElement('img', { src: g.data, draggable: false, style: { width: '100%', display: 'block', pointerEvents: 'none' } }) : null, isImg: g.kind === 'img', isType: g.kind === 'type', sel: s.selSig === g.id, outline: s.selSig === g.id ? 'var(--text)' : 'transparent', fs: g.kind === 'type' ? Math.max(12, ((g.w - 18) / (g.ratio || this.sigRatio(g.text))) - 0.5).toFixed(1) : 0, hasFoot: g.label !== false || !!g.dateLabel, label: g.label !== false ? 'Signed' : '', footLine: g.label !== false ? '1px solid #2B2A55' : '0', color: g.color || '#2B2A55', dateLabel: g.dateLabel || '', onDrag: e => this.startDrag('sigs', g.id, e, 'move'), onResize: e => this.startDrag('sigs', g.id, e, 'resize'), onDel: e => { e.stopPropagation(); this.del('sigs', g.id); this.setState({ selSig: null }); } }; });
+
+    const tagList = s.tags.map(x => T(x.id));
+    let tagPick = null;
+    if (s.tagPick) {
+      const tp = s.tagPick, apply = cid => { this.setCat(tp.kind, tp.id, cid); this.setState({ tagPick: null }); };
+      const opts = [...(tp.allowNone ? [{ ...PLAIN, name: 'No tag' }] : []), ...tagList].map(c => ({ key: String(c.id), name: c.name, fill: c.fill, deep: c.deep, bg: c.id === tp.cur ? 'var(--fill)' : 'transparent', on: c.id === tp.cur, onClick: () => apply(c.id) }));
+      tagPick = { x: tp.x, y: tp.y, opts, onNew: () => this.openTagEditor(null, id => this.setCat(tp.kind, tp.id, id)) };
+    }
+
+    const copy = txt => { try { navigator.clipboard.writeText(txt); this.flash('Copied'); } catch (e) {} };
+    let selMenu = null;
+    if (s.selMenu) {
+      const m = s.selMenu, o = POS[m.page];
+      selMenu = { x: o.x + m.rects[0].x, y: o.y + m.rects[0].y, cats: tagList.map(c => ({ key: c.id, name: c.name, fill: c.fill, deep: c.deep, onClick: () => this.addHl(m, c.id) })), onNew: () => this.openTagEditor(null, id => this.addHl(m, id)), onNote: () => this.addHl(m, s.cat, true), onCopy: () => { copy(m.text); this.setState({ selMenu: null }); } };
+    }
+    let hlPop = null; const ah = A.hls.find(h => h.id === s.activeHl);
+    if (ah) {
+      const o = POS[ah.page], has = A.stickies.some(x => x.anchor === ah.id);
+      hlPop = {
+        x: o.x + ah.rects[0].x, y: o.y + ah.rects[0].y, catName: T(ah.cat).name, noteLabel: has ? 'Open note' : 'Add note',
+        cats: tagList.map(c => ({ key: c.id, name: c.name, fill: c.fill, deep: c.deep, ring: c.id === ah.cat ? 'var(--sel)' : 'transparent', onClick: () => this.setCat('hls', ah.id, c.id) })),
+        onNew: () => this.openTagEditor(null, id => this.setCat('hls', ah.id, id)),
+        onNote: () => this.noteForHl(ah), onCopy: () => copy(ah.text), onDel: () => { this.del('hls', ah.id); this.setState({ activeHl: null }); }
+      };
+    }
+
+    // panels
+    const tagIds = new Set(s.tags.map(x => x.id));
+    const toc = s.toc.map((x, i) => ({ key: i, label: x.label, num: pad(x.page), onClick: () => this.goPage(x.page) }));
+
+    const pass = c => s.filter === 'all' || s.filter === c;
+    const nbGroups = [];
+    for (let n = 1; n <= NP; n++) {
+      const hs = A.hls.filter(h => h.page === n && pass(h.cat)).sort((a, b) => a.rects[0].y - b.rects[0].y);
+      const fs = A.stickies.filter(x => !x.anchor && x.page === n && pass(x.cat));
+      const ts = A.texts.filter(x => x.page === n && x.text.trim() && (s.filter === 'all' || x.cat === s.filter));
+      const inkGroups = {}; A.strokes.filter(k => k.page === n && k.cat && pass(k.cat)).forEach(k => { inkGroups[k.cat] = (inkGroups[k.cat] || 0) + 1; });
+      const items = [
+        ...hs.map(h => { const c = T(h.cat), st = A.stickies.find(x => x.anchor === h.id); return { key: h.id, catName: c.name, kind: st ? 'highlight + note' : 'highlight', fill: c.fill, deep: c.deep, hasQuote: true, quote: h.text, hasNote: !!(st && st.text), note: st ? st.text : '', onClick: () => { this.scrollTo(h.page, h.rects[0].y); this.setState({ activeHl: h.id }); } }; }),
+        ...fs.map(x => { const c = T(x.cat); return { key: x.id, catName: c.name, kind: 'note', fill: c.fill, deep: c.deep, hasQuote: false, quote: '', hasNote: true, note: x.text || 'Empty note', onClick: () => { this.scrollTo(x.page, x.y); this.setState({ focusId: x.id }); } }; }),
+        ...ts.map(x => { const c = T(x.cat); return { key: x.id, catName: x.cat ? c.name : 'Untagged', kind: 'your writing', fill: x.cat ? c.fill : '#FFFFFF', deep: c.deep, hasQuote: false, quote: '', hasNote: true, note: x.text, onClick: () => { this.scrollTo(x.page, x.y); this.setState({ focusId: x.id }); } }; }),
+        ...Object.keys(inkGroups).map(cid => { const c = T(cid), k = inkGroups[cid]; return { key: n + cid, catName: c.name, kind: 'pen', fill: c.fill, deep: c.deep, hasQuote: false, quote: '', hasNote: true, note: k === 1 ? '1 handwritten stroke' : `${k} handwritten strokes`, onClick: () => this.goPage(n) }; })
+      ];
+      if (!items.length) continue;
+      nbGroups.push({ key: n, label: this.secLabel(n), items, onClick: () => this.goPage(n) });
+    }
+    const countOf = c => A.hls.filter(h => h.cat === c).length + A.stickies.filter(x => !x.anchor && x.cat === c).length + A.texts.filter(x => x.cat === c && x.text.trim()).length + A.strokes.filter(k => k.cat === c).length;
+    const total = A.hls.length + A.stickies.filter(x => !x.anchor).length + A.texts.filter(x => x.text.trim()).length;
+    const filterChips = [{ id: 'all', name: 'All', count: total, hasDot: false }, ...tagList.map(c => ({ ...c, count: countOf(c.id), hasDot: true }))]
+      .map(f => ({ key: String(f.id), name: f.name, count: f.count, hasDot: f.hasDot, fill: f.fill, deep: f.deep, bg: s.filter === f.id ? 'var(--surface)' : 'transparent', border: s.filter === f.id ? 'var(--text)' : 'var(--line)', onClick: () => this.setState({ filter: f.id }) }));
+
+    // tray
+    const trayTool = s.tool;
+    const curKey = { highlight: 'cat', note: 'noteCat', text: 'textCat', pen: 'penCat' }[trayTool];
+    const allowPlain = trayTool === 'text' || trayTool === 'pen';
+    const tagChips = curKey ? [...(allowPlain ? [{ ...PLAIN, name: 'No tag' }] : []), ...tagList].map(c => {
+      const sel = s[curKey] === c.id;
+      return { key: String(c.id), name: c.name, fill: c.id === null ? '#2B2A55' : (trayTool === 'pen' ? c.ink : c.fill), deep: c.id === null ? '#2B2A55' : c.deep, bs: 'solid', bg: sel ? 'var(--surface)' : 'transparent', border: sel ? c.deep : 'transparent', onClick: () => this.setState({ [curKey]: c.id }) };
+    }) : [];
+    const widthChips = [[1.4, 5], [2, 8], [3.4, 12]].map(([w, size]) => ({ key: w, size, ring: s.penW === w ? 'var(--sel)' : 'transparent', onClick: () => this.setState({ penW: w }) }));
+    const showTray = s.tool !== 'select' && !s.locked;
+
+    // tag modal
+    const te = s.tagEdit, tp = PAL[te.pal] || PAL[0];
+    const tagRows = tagList.map(c => ({ key: c.id, name: c.name, fill: c.fill, deep: c.deep, count: countOf(c.id) || '', onEdit: () => this.openTagEditor(c.id, null, 'tags') }));
+
+    // protect
+    const pw = s.pf.pw; let sc = 0;
+    if (pw.length >= 6) sc++; if (pw.length >= 10) sc++; if (/[a-z]/.test(pw) && /[A-Z]/.test(pw) && /\d/.test(pw)) sc++; if (/[^A-Za-z0-9]/.test(pw)) sc++;
+    const scCol = ['#D6D6DE', '#B4447F', '#A08A3E', '#5E6E96', '#5F7A52'][sc];
+    const perm = (k, label) => ({ key: k, label, track: s.pf[k] ? 'var(--ink)' : 'var(--off)', knob: s.pf[k] ? 14 : 2, onClick: () => this.setState({ pf: { ...s.pf, [k]: !s.pf[k] } }) });
+
+    const dirty = s.anno !== s.savedAnno || s.tags !== s.savedTags;
+    const nMarks = this.countMarks(A);
+    const savedLabel = s.pdfStatus ? s.pdfStatus : !s.docId ? '' : dirty ? 'Edited · autosaved on this device' : s.manualAt ? `Saved ${fmtTime(s.manualAt)}` : 'Saved on this device';
+    const qOk = s.search.q.trim().length >= 2;
+    const F = FONTS[s.font] || FONTS.sans, dark = s.theme === 'system' ? s.sysDark : s.theme === 'dark';
+    return {
+      fUi: F.ui, fDisplay: F.display, fMono: F.mono || MONO, theme: dark ? 'dark' : 'light', themeIsSystem: s.theme === 'system', themeIsLight: s.theme === 'light', themeIsDark: s.theme === 'dark',
+      themeTitle: { system: 'Theme: follows your system (click for light)', light: 'Theme: light (click for dark)', dark: 'Theme: dark (click for system)' }[s.theme],
+      cycleTheme: () => { const n = { system: 'light', light: 'dark', dark: 'system' }[s.theme]; this.savePref({ theme: n }); this.setState({ theme: n }); }, fontMenu: s.fontMenu, fontBtnBg: s.fontMenu ? on : off,
+      toggleFontMenu: () => this.setState({ fontMenu: !s.fontMenu }),
+      fontOpts: Object.keys(FONTS).map(k => ({ key: k, name: { sans: 'Sans · DM Sans', mixed: 'Mixed · Lora headings, DM Sans text', serif: 'Serif · Lora', mono: 'Mono · DM Mono' }[k], short: { sans: 'Sans', mixed: 'Mixed', serif: 'Serif', mono: 'Mono' }[k], desc: { sans: 'DM Sans throughout', mixed: 'Lora headings, DM Sans text', serif: 'Lora throughout', mono: 'DM Mono throughout' }[k], ffA: FONTS[k].btn, ffB: k === 'mixed' ? SANS : FONTS[k].btn, ff: FONTS[k].btn, bg: s.font === k ? 'var(--surface)' : 'transparent', on: s.font === k, onClick: () => { this.savePref({ font: k }); this.setState({ font: k, fontMenu: false }); } })),
+      isCloseModal: s.modal === 'close', closeCancel: () => { this.setState({ modal: null }); },
+      closeBody: `${s.fileName ? s.fileName + '.pdf has ' : 'You have '}unsaved changes (${nMarks === 1 ? '1 annotation' : nMarks + ' annotations'}). Your marks are autosaved on this device either way; saving records them as saved, and closing without saving keeps them as an edited draft.`,
+      closeSave: () => { this.doSave(); setTimeout(() => window.studyReader && window.studyReader.confirmClose(), 150); },
+      closeDiscard: () => { clearTimeout(this.saveT); this.persist(); window.studyReader && window.studyReader.confirmClose(); },
+      hasDoc: !!s.docId, noDoc: !s.docId, emptyTitle: s.pdfStatus ? s.pdfStatus : 'Open a PDF to start reading', dropOverlay: s.dropping && !!s.docId, dropBorder: s.dropping ? 'solid' : 'dashed', dropColor: s.dropping ? 'var(--text)' : 'var(--line-3)',
+      // file
+      fileName: s.fileName, renaming: s.renaming, notRenaming: !s.renaming, nameDraft: s.nameDraft, renameRef: this.renameRef,
+      startRename: this.startRename, commitRename: this.commitRename, onNameDraft: e => this.setState({ nameDraft: e.target.value }),
+      onNameKey: e => { if (e.key === 'Enter') { e.preventDefault(); this.commitRename(); } if (e.key === 'Escape') this.setState({ renaming: false }); },
+      dirty, savedLabel, doSave: this.doSave,
+      saveMenu: s.saveMenu, saveMenuBg: s.saveMenu ? 'var(--fill)' : '#FFFFFF', toggleSaveMenu: () => this.setState({ saveMenu: !s.saveMenu }),
+      openSaveAs: () => this.setState({ modal: 'saveas', saveMenu: false, saveAs: { name: s.fileName + ' (annotated)', fmt: 'pdf' } }),
+      isSaveAsModal: s.modal === 'saveas', saveAs: s.saveAs, saveAsExt: s.saveAs.fmt === 'md' ? '.md' : '.pdf',
+      onSaveAsName: e => this.setState({ saveAs: { ...s.saveAs, name: e.target.value } }), onSaveAsKey: e => { if (e.key === 'Enter') this.confirmSaveAs(); },
+      saveFormats: [
+        { key: 'pdf', name: 'PDF with annotations', desc: 'Saves under the new name. Original pages stay untouched; highlights, notes and writing stay attached.' },
+        { key: 'md', name: 'Notes (Markdown)', desc: 'Downloads your highlights, notes and writing as text, grouped by page and tag.' }
+      ].map(f => ({ ...f, border: s.saveAs.fmt === f.key ? 'var(--text)' : 'var(--line)', bg: s.saveAs.fmt === f.key ? 'var(--fill-2)' : 'var(--surface)', dot: s.saveAs.fmt === f.key ? 'var(--text)' : 'transparent', onClick: () => this.setState({ saveAs: { ...s.saveAs, fmt: f.key } }) })),
+      confirmSaveAs: this.confirmSaveAs,
+      hasAlert: !!s.alert, alert: s.alert || { title: '', body: '' }, closeAlert: () => this.setState({ alert: null }),
+      // view
+      pages, wrapW: Math.round(L.W * z), wrapH: Math.round(L.H * z), stageW: L.W, stageH: L.H,
+      viewBg: { single: s.view === 'single' ? 'var(--surface)' : 'transparent', spread: s.view === 'spread' ? 'var(--surface)' : 'transparent' },
+      viewSingle: () => { this.savePref({ view: 'single' }); this.setState({ view: 'single' }); },
+      viewSpread: () => { this.savePref({ view: 'spread' }); this.setState({ view: 'spread' }); },
+      zoom: z, invZ: 1 / z, zoomLabel: Math.round(z * 100) + '%',
+      zoomIn: () => this.setZoom(z + 0.1), zoomOut: () => this.setZoom(z - 0.1), zoomFit: () => this.fit(),
+      pageInput: s.pageInput, onPageInput: e => this.setState({ pageInput: e.target.value.replace(/\D/g, '').slice(0, 2) }),
+      onPageKey: e => { if (e.key === 'Enter') { this.goPage(+s.pageInput || 1); e.target.blur(); } }, onPageBlur: () => this.setState({ pageInput: String(s.page) }),
+      prevPage: () => this.stepPage(-1), nextPage: () => this.stepPage(1),
+      onScroll: () => {
+        const sc = this.scrollRef.current, wrap = this.stageRef.current && this.stageRef.current.parentElement; if (!sc || !wrap) return;
+        const y = (sc.scrollTop - wrap.offsetTop + sc.clientHeight * 0.35) / this.state.zoom, LL = this.L;
+        let p = 1; for (const r of LL.rows) { if (LL.pos[r[0]].y <= y) p = r[0]; else break; }
+        if (p !== this.state.page) this.setState({ page: p, pageInput: String(p) });
+      },
+      scrollRef: this.scrollRef, stageRef: this.stageRef, liveRef: this.liveRef, sigCanvasRef: this.sigCanvasRef, searchInputRef: this.searchInputRef,
+      onStageDown: this.onStageDown, onStageUp: this.onStageUp,
+      userSelect: s.tool === 'select' || s.tool === 'highlight' ? 'text' : 'none', stageCursor: s.tool === 'highlight' ? 'text' : 'auto',
+      docFilter: s.locked ? 'blur(14px)' : 'none',
+      hlRects, searchRects, links, strokes, stickies, texts, sigs,
+      inkPE: drawTool && !s.locked && !!s.docId ? 'auto' : 'none', inkTA: s.penOnly ? 'pan-x pan-y' : 'none', inkCursor: s.tool === 'eraser' ? 'cell' : 'crosshair',
+      inkDown: this.inkDown, inkMove: this.inkMove, inkUp: this.inkUp,
+      hasSelMenu: !!selMenu, selMenu: selMenu || { cats: [] }, hasHlPop: !!hlPop, hlPop: hlPop || { cats: [] },
+      hasTagPick: !!tagPick, tagPick: tagPick || { opts: [] },
+      stopDown: e => e.stopPropagation(), keepSel: e => e.preventDefault(), stopClick: e => e.stopPropagation(),
+      placing: placing && !s.locked && !!s.docId, placeAt: this.placeAt,
+      // dock
+      t, tb, curCatFill: T(s.cat).fill, curCatDeep: T(s.cat).deep, curInk: T(s.penCat).ink,
+      undo: this.undo, redo: this.redo, undoOp: this.hist.length ? 1 : 0.35, redoOp: this.fut.length ? 1 : 0.35,
+      showTray, trayTags: !!curKey, tagChips, newTagFromTray: () => this.openTagEditor(null, id => this.setState({ [curKey]: id })),
+      trayInk: false, inkChips: [], trayPen: s.tool === 'pen', widthChips,
+      togglePenOnly: () => this.setState({ penOnly: !s.penOnly }), penOnlyTrack: s.penOnly ? 'var(--ink)' : 'var(--off)', penOnlyKnob: s.penOnly ? 14 : 2,
+      trayEraser: s.tool === 'eraser', clearPageInk: () => { const pg = s.page; if (!A.strokes.some(k => k.page === pg)) { this.flash('No ink on this page'); return; } this.commit(a => ({ ...a, strokes: a.strokes.filter(k => k.page !== pg) })); this.flash(`Cleared ink on p. ${pad(pg)} — Ctrl Z to undo`); },
+      traySign: s.tool === 'sign', hasToast: !!s.toast, toast: s.toast,
+      // left
+      tabs: s.tabs.map(t => { const on = t.id === s.docId; return { key: t.id, name: on ? s.fileName : t.name, on, closable: true, bg: on ? 'var(--surface)' : 'transparent', border: on ? 'var(--line)' : 'transparent', color: on ? 'var(--text)' : 'var(--text-2)', fw: on ? 500 : 400, onClick: () => this.switchTab(t.id), onClose: e => { e.stopPropagation(); this.closeTab(t.id); } }; }),
+      barRef: this.barRef, clusterRef: this.clusterRef, rightRef: this.rightRef, leftColRef: this.leftColRef, barPadL: s.barPadL, barPadR: s.barPadR, barCols: s.barCols, showFileCol: s.vw >= 1180 && !!s.docId, curFontShort: { sans: 'Sans', mixed: 'Mixed', serif: 'Serif', mono: 'Mono' }[s.font] || 'Sans', curFontA: F.btn, curFontB: s.font === 'mixed' ? SANS : F.btn, darkTrack: s.theme === 'dark' ? 'var(--ink)' : 'var(--off)', darkKnob: s.theme === 'dark' ? 14 : 2, wideBar: s.vw >= 1180, searchMin: s.vw >= 1180 ? 140 : 96,
+      ...(() => { const img = s.sigTab === 'draw' ? s.sigPreview : s.sigTab === 'upload' ? s.sigImg : null, isType = s.sigTab === 'type' && !!s.sigName.trim();
+        return { pvIsImg: !!img, pvImgEl: img ? React.createElement('img', { src: img, style: { width: '100%', maxHeight: 64, objectFit: 'contain', objectPosition: 'left bottom', display: 'block' } }) : null, pvIsType: isType, pvEmpty: !img && !isType,
+          pvFoot: s.sigLabel || s.sigDate, pvLine: s.sigLabel ? '1px solid #2B2A55' : '0', pvLabel: s.sigLabel ? 'Signed' : '', pvDate: s.sigDate ? fmtDate() : '' }; })(),
+      leftOpen: !!s.left, isToc: s.left === 'toc', isFile: s.left === 'file', isThumbs: s.left === 'thumbs', leftTitle: { file: 'File', thumbs: 'Thumbnails', toc: 'Contents' }[s.left] || '',
+      thumbs: s.left === 'thumbs' ? Array.from({ length: NP }, (_, i) => { const n = i + 1, on = n === s.page; return { key: s.docId + n, n, img: this.thumbs[n] ? React.createElement('img', { src: this.thumbs[n], alt: '', draggable: false, style: { width: '100%', height: '100%', display: 'block', objectFit: 'cover' } }) : null, ready: !!this.thumbs[n], ratio: PW + ' / ' + (HS[n] || PH), ring: on ? '2px solid var(--text)' : '0 solid transparent', color: on ? 'var(--text)' : 'var(--text-2)', fw: on ? 600 : 400, dots: A.hls.some(x => x.page === n) || A.stickies.some(x => x.page === n) || A.texts.some(x => x.page === n) || A.strokes.some(x => x.page === n), onClick: () => this.goPage(n) }; }) : [], numPages: NP,
+      fileMenu: s.fileMenu, fileMenuBg: s.left === 'file' ? on : off, toggleFileMenu: () => this.setState({ left: s.left === 'file' ? null : 'file' }), fileRef: this.fileRef, onOpenFile: this.onOpenFile, pickFile: this.pickFile,
+      menuSave: () => { this.setState({ fileMenu: false }); this.doSave(); }, menuSaveAs: () => this.setState({ fileMenu: false, modal: 'saveas', saveAs: { name: s.fileName + ' (annotated)', fmt: 'pdf' } }), menuExport: this.exportNotes,
+      isSpread: s.view === 'spread', coverSep: s.coverSep !== false, coverBoxBg: s.coverSep !== false ? 'var(--ink)' : 'var(--surface)', toggleCoverSep: () => { const v = s.coverSep === false; this.savePref({ coverSep: v }); this.setState({ coverSep: v }); },
+      tabBg: { thumbs: s.left === 'thumbs' ? on : off, toc: s.left === 'toc' ? on : off },
+      tabThumbs: () => this.setState({ left: s.left === 'thumbs' ? null : 'thumbs' }),
+      tabToc: () => this.setState({ left: s.left === 'toc' ? null : 'toc' }),
+      closeLeft: () => this.setState({ left: null }), toc,
+      // search
+      searchQ: s.search.q, hasQ: !!s.search.q, searchOpen: s.searchOpen && qOk, searchBorder: s.searchOpen ? '#2B2A55' : '#E2E2E8',
+      openSearch: () => this.setState({ searchOpen: true }),
+      onSearch: e => { const q = e.target.value; this.setState({ search: { ...s.search, q }, searchOpen: true }); clearTimeout(this.searchT); this.searchT = setTimeout(() => this.runSearch(q), 180); },
+      onSearchKey: e => { if (e.key === 'Enter') this.stepSearch(e.shiftKey ? -1 : 1); if (e.key === 'Escape') { this.setState({ searchOpen: false }); e.target.blur(); } },
+      clearSearch: () => this.setState({ search: { q: '', hits: [], idx: 0 }, searchOpen: false }),
+      searchShort: qOk ? (s.search.hits.length ? `${s.search.idx + 1}/${s.search.hits.length}` : '0') : '',
+      searchCount: s.search.hits.length ? `${s.search.idx + 1} of ${s.search.hits.length} matches` : 'No matches',
+      searchPrev: () => this.stepSearch(-1), searchNext: () => this.stepSearch(1),
+      searchHits: s.search.hits.map((h, i) => ({ key: h.id, num: pad(h.page), before: h.before, match: h.match, after: h.after, bg: i === s.search.idx ? 'var(--fill)' : 'transparent', onClick: () => { this.setState({ search: { ...s.search, idx: i } }); this.scrollTo(h.page, h.rects[0].y); } })),
+      // right
+      rightOpen: s.right, toggleRight: () => this.setState({ right: !s.right }), rightBtnBg: s.right ? on : off,
+      nbCount: total === 1 ? '1 mark' : `${total} marks`, filterChips, nbGroups, nbEmpty: !nbGroups.length,
+      openTags: () => this.setState({ modal: 'tags' }),
+      // tags
+      isTagsModal: s.modal === 'tags', tagRows, newTagFromManage: () => this.openTagEditor(null, null, 'tags'),
+      isTagModal: s.modal === 'tag', tagEdit: te, tagIsEdit: !!te.id, tagModalTitle: te.id ? 'Edit tag' : 'New tag', tagSaveLabel: te.id ? 'Save tag' : 'Create tag',
+      onTagName: e => this.setState({ tagEdit: { ...te, name: e.target.value, err: '' } }), onTagKey: e => { if (e.key === 'Enter') this.saveTag(); },
+      paletteChips: PAL.map((p, i) => ({ key: i, label: p.label, fill: p.fill, deep: p.deep, ring: te.pal === i ? 'var(--text)' : 'transparent', onClick: () => this.setState({ tagEdit: { ...te, pal: i } }) })),
+      tagPreview: { name: te.name.trim() || 'Tag name', fill: tp.fill, deep: tp.deep, ink: tp.ink },
+      saveTag: this.saveTag, deleteTag: this.deleteTag,
+      closeTagModal: () => { const b = this.tagBack; this.tagAfter = null; this.tagBack = null; this.setState({ modal: b || null }); },
+      // protect
+      protOn: s.prot.on, protOff: !s.prot.on, protEnc: s.prot.enc, lockMenu: s.lockMenu,
+      toggleLockMenu: () => this.setState({ lockMenu: !s.lockMenu }),
+      permPrint: s.prot.print ? 'Allowed' : 'Not allowed', permCopy: s.prot.copy ? 'Allowed' : 'Not allowed', permAnno: s.prot.annotate ? 'Allowed' : 'Not allowed',
+      lockNow: () => this.setState({ locked: true, lockMenu: false, tool: 'select', selMenu: null, activeHl: null }),
+      removeProt: () => { this.setState({ prot: { ...s.prot, on: false, hash: '' }, lockMenu: false }); this.flash('Password protection removed'); },
+      openProtect: () => this.setState({ modal: 'protect', pf: { ...s.pf, pw: '', pw2: '', err: '' } }),
+      isProtectModal: s.modal === 'protect', pf: s.pf,
+      onPw: e => this.setState({ pf: { ...s.pf, pw: e.target.value, err: '' } }), onPw2: e => this.setState({ pf: { ...s.pf, pw2: e.target.value, err: '' } }),
+      onPwKey: e => { if (e.key === 'Enter') this.applyProtect(); },
+      strengthBars: [1, 2, 3, 4].map(i => ({ key: i, bg: i <= sc ? scCol : 'var(--line)' })), strengthLabel: pw ? ['Too short', 'Weak', 'Fair', 'Good', 'Strong'][sc] : '',
+      permRows: [perm('print', 'Allow printing'), perm('copy', 'Allow copying text'), perm('annotate', 'Allow annotating & signing')],
+      encBg: { a256: s.pf.enc === 'AES-256' ? 'var(--surface)' : 'transparent', a128: s.pf.enc === 'AES-128' ? 'var(--surface)' : 'transparent' },
+      enc256: () => this.setState({ pf: { ...s.pf, enc: 'AES-256' } }), enc128: () => this.setState({ pf: { ...s.pf, enc: 'AES-128' } }),
+      applyProtect: this.applyProtect, applyOp: pw.length >= 6 && pw === s.pf.pw2 ? 1 : 0.5,
+      locked: s.locked, unlockPw: s.unlockPw, onUnlockPw: e => this.setState({ unlockPw: e.target.value }),
+      onUnlockKey: e => { if (e.key === 'Enter') this.doUnlock(); }, doUnlock: this.doUnlock,
+      unlockMsg: s.unlockErr ? 'That password didn\'t work. Try again.' : '', unlockBorder: s.unlockErr ? '#D4A8A0' : '#D6D6DE',
+      shake: s.unlockErr ? (s.unlockErr % 2 ? 'shakeA .4s' : 'shakeB .4s') : 'none',
+      // sign
+      openSign: () => this.setState({ modal: 'sign', sigHasInk: false, sigPreview: null }), closeModal: () => this.setState({ modal: null }),
+      isSignModal: s.modal === 'sign',
+      sigTabBg: { draw: s.sigTab === 'draw' ? 'var(--surface)' : 'transparent', type: s.sigTab === 'type' ? 'var(--surface)' : 'transparent', upload: s.sigTab === 'upload' ? 'var(--surface)' : 'transparent' },
+      sigTabDraw: () => this.setState({ sigTab: 'draw', sigHasInk: false }), sigTabType: () => this.setState({ sigTab: 'type' }), sigTabUpload: () => this.setState({ sigTab: 'upload' }),
+      sigIsDraw: s.sigTab === 'draw', sigIsType: s.sigTab === 'type', sigIsUpload: s.sigTab === 'upload', sigEmpty: !s.sigHasInk,
+      sigDown: this.sigDown, sigMove: this.sigMove, sigUp: this.sigUp, sigClear: this.sigClear,
+      sigInks: INKS.map(col => ({ key: col, color: col, ring: s.sigInk === col ? 'var(--sel)' : 'transparent', onClick: () => this.setState({ sigInk: col }) })),
+      sigName: s.sigName, sigInk: s.sigInk, onSigName: e => { this.savePref({ sigName: e.target.value }); this.setState({ sigName: e.target.value }); },
+      onSigFile: e => { const f = e.target.files && e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => this.setState({ sigImg: r.result }); r.readAsDataURL(f); },
+      sigImgEl: s.sigImg ? React.createElement('img', { src: s.sigImg, style: { maxWidth: '100%', maxHeight: 140 } }) : null, hasSigImg: !!s.sigImg, noSigImg: !s.sigImg,
+      hasSaved: s.savedSigs.length > 0,
+      savedSigList: s.savedSigs.map(v => ({ key: v.id, text: v.text, img: v.kind === 'img' ? React.createElement('img', { src: v.data, style: { maxWidth: '100%', maxHeight: 40 } }) : null, isImg: v.kind === 'img', isType: v.kind === 'type', color: v.color || '#2B2A55', onClick: () => this.setState({ pendingSig: { ...v, date: s.sigDate, label: s.sigLabel }, modal: null, tool: 'sign' }) })),
+      toggleSigDate: () => this.setState({ sigDate: !s.sigDate }), toggleSigLabel: () => this.setState({ sigLabel: !s.sigLabel }), sigLabelTrack: s.sigLabel ? 'var(--ink)' : 'var(--off)', sigLabelKnob: s.sigLabel ? 14 : 2,
+      sigPreviewFs: Math.max(16, Math.min(40, Math.floor(480 / Math.max(1, this.sigRatio(s.sigName))))), sigDateTrack: s.sigDate ? 'var(--ink)' : 'var(--off)', sigDateKnob: s.sigDate ? 14 : 2,
+      confirmSig: this.confirmSig
+    };
+  }
+}
+</script>
+</body>
+</html>

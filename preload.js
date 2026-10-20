@@ -1,0 +1,10 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+// the only door between the reader and the OS: files the OS asks us to open
+contextBridge.exposeInMainWorld('studyReader', {
+  onOpenFile: cb => ipcRenderer.on('open-file', (_e, file) => cb(file)),
+  ready: () => ipcRenderer.send('renderer-ready'),
+  // closing the window is a two-step handshake so the reader can ask about unsaved edits first
+  onRequestClose: cb => ipcRenderer.on('request-close', () => cb()),
+  confirmClose: () => ipcRenderer.send('confirm-close')
+});
