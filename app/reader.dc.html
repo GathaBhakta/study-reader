@@ -21,6 +21,7 @@ html,body{margin:0;height:100%;background:#F0F0F3}
 [data-textlayer] span{position:absolute;color:transparent;white-space:pre;transform-origin:0 0;line-height:1;font-family:'DM Sans',sans-serif;cursor:text}
 [data-textlayer] .endOfContent{display:block;position:absolute;inset:100% 0 0;z-index:0;cursor:default;user-select:none}
 [data-textlayer] .endOfContent.active{top:0}
+[data-linkhover="true"],[data-linkhover="true"] *{cursor:pointer!important}
 a{color:#36425F}
 a:hover{color:#2B2A55}
 button{font:inherit;color:inherit}
@@ -234,7 +235,7 @@ textarea::placeholder,input::placeholder{color:#5A5872}
     <div style="flex:1;min-width:0;position:relative;display:flex;flex-direction:column">
       <div ref="{{ scrollRef }}" onScroll="{{ onScroll }}" style="flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable both-edges;background:var(--desk)">
         <div style="width:{{ wrapW }}px;height:{{ wrapH }}px;margin:24px auto 120px;overflow:hidden;filter:{{ docFilter }}">
-          <div ref="{{ stageRef }}" onPointerDown="{{ onStageDown }}" onPointerUp="{{ onStageUp }}" onPointerMove="{{ onStageMove }}" style="width:{{ stageW }}px;height:{{ stageH }}px;position:relative;transform:scale({{ zoom }});transform-origin:0 0;user-select:{{ userSelect }};cursor:{{ stageCursor }}">
+          <div ref="{{ stageRef }}" onPointerDown="{{ onStageDown }}" onPointerUp="{{ onStageUp }}" onPointerMove="{{ onStageMove }}" onPointerLeave="{{ onStageLeave }}" data-linkhover="{{ linkAttr }}" style="width:{{ stageW }}px;height:{{ stageH }}px;position:relative;transform:scale({{ zoom }});transform-origin:0 0;user-select:{{ userSelect }};cursor:{{ stageCursor }}">
 
             <sc-for list="{{ pages }}" as="pg">
               <div data-page="{{ pg.n }}" style="position:absolute;left:{{ pg.x }}px;top:{{ pg.y }}px;width:816px;height:{{ pg.h }}px;background:#FFFFFF;border-radius:4px;box-shadow:0 1px 2px rgba(43,42,85,.05),0 10px 30px rgba(43,42,85,.06);overflow:hidden">
@@ -242,6 +243,13 @@ textarea::placeholder,input::placeholder{color:#5A5872}
                 <div data-textlayer="{{ pg.n }}" style="position:absolute;inset:0;font-size:0;line-height:1"></div>
               </div>
             </sc-for>
+
+            <sc-if value="{{ hasLinkTip }}">
+              <div style="position:absolute;left:{{ linkTip.x }}px;top:{{ linkTip.y }}px;width:{{ linkTip.w }}px;height:{{ linkTip.h }}px;background:rgba(60,90,200,.12);border-bottom:2px solid #3C5AC8;border-radius:2px;pointer-events:none;z-index:9"></div>
+              <div style="position:absolute;left:{{ linkTip.x }}px;top:{{ linkTip.y }}px;width:0;height:0;z-index:60;pointer-events:none">
+                <div style="position:absolute;left:0;{{ linkTip.pos }};transform:scale({{ invZ }});transform-origin:{{ linkTip.origin }};white-space:nowrap;padding:5px 10px;background:var(--ink);color:var(--on-ink);border-radius:8px;font-size:12px;box-shadow:0 8px 20px rgba(43,42,85,.18)">{{ linkTip.label }}</div>
+              </div>
+            </sc-if>
 
             <div style="position:absolute;left:0;top:0;width:0;height:0">
               <sc-for list="{{ hlRects }}" as="r">
@@ -784,19 +792,20 @@ async function sha(s) {
   try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('studyreader:' + s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
   catch (e) { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; return 'h' + h; }
 }
-function layout(view, cover) {
+// the margins that hold anchored notes only take space once a note exists, so unmarked pages get the full width
+function layout(view, cover, notes) {
   const pos = {}, rows = [], hh = n => HS[n] || PH; let W, y = 0;
   if (view === 'spread') {
-    W = MG * 2 + PW * 2 + SG; let n = 1;
+    const MGe = notes ? MG : 24; W = MGe * 2 + PW * 2 + SG; let n = 1;
     if (cover) { rows.push([1]); n = 2; }
     for (; n <= NP; n += 2) rows.push(n + 1 <= NP ? [n, n + 1] : [n]);
     rows.forEach(r => {
       const solo = cover && r[0] === 1;
-      r.forEach((n, i) => { pos[n] = solo ? { x: (W - PW) / 2, y, side: 'r' } : { x: i === 0 ? MG : MG + PW + SG, y, side: i === 0 ? 'l' : 'r' }; });
+      r.forEach((n, i) => { pos[n] = solo ? { x: (W - PW) / 2, y, side: 'r' } : { x: i === 0 ? MGe : MGe + PW + SG, y, side: i === 0 ? 'l' : 'r' }; });
       y += Math.max(...r.map(hh)) + GAP;
     });
-  } else { W = PW + SGUT * 2; for (let n = 1; n <= NP; n++) { rows.push([n]); pos[n] = { x: SGUT, y, side: 'r' }; y += hh(n) + GAP; } }
-  return { W, H: Math.max(PH, y - GAP), pos, rows, view, cover, np: NP, v: HSV };
+  } else { W = PW + 24 + (notes ? SGUT : 24); for (let n = 1; n <= NP; n++) { rows.push([n]); pos[n] = { x: 24, y, side: 'r' }; y += hh(n) + GAP; } }
+  return { W, H: Math.max(PH, y - GAP), pos, rows, view, cover, notes, np: NP, v: HSV };
 }
 const FONTS = {
   sans: { name: 'DM Sans', ui: SANS, display: SANS, btn: SANS },
@@ -811,7 +820,7 @@ const prefs = (() => { try { return JSON.parse(localStorage.getItem(PREF) || '{}
 class Component extends DCLogic {
   state = {
     tool: 'select', cat: 'd', noteCat: 'k', textCat: null, penCat: null, penW: 2, penOnly: false,
-    zoom: 1, page: 1, pageInput: '1', left: null, right: true, view: prefs.view || 'single', coverSep: prefs.coverSep ?? true, docId: null, numPages: 0, tabs: [], toc: [], fileMenu: false, dropping: false, linkHover: false,
+    zoom: 1, page: 1, pageInput: '1', left: null, right: true, view: prefs.view || 'single', coverSep: prefs.coverSep ?? true, docId: null, numPages: 0, tabs: [], toc: [], fileMenu: false, dropping: false, linkHover: false, linkTip: null,
     anno: EMPTY, savedAnno: EMPTY, tags: TAGS0, savedTags: TAGS0,
     selMenu: null, activeHl: null, selSig: null, filter: 'all', hoverNote: null, tagPick: null,
     search: { q: '', hits: [], idx: 0 }, searchOpen: false,
@@ -826,7 +835,7 @@ class Component extends DCLogic {
   stageRef = React.createRef(); scrollRef = React.createRef(); liveRef = React.createRef(); sigCanvasRef = React.createRef(); searchInputRef = React.createRef(); renameRef = React.createRef(); fileRef = React.createRef(); barRef = React.createRef(); clusterRef = React.createRef(); rightRef = React.createRef(); leftColRef = React.createRef();
   hist = []; fut = []; bmp = {}; words = {}; srcs = {}; thumbs = {}; rs = {}; links = {}; vps = null; layerEnds = new Map();
 
-  get L() { const s = this.state, c = s.coverSep !== false, l = this._L; if (!l || l.view !== s.view || l.cover !== c || l.np !== NP || l.v !== HSV) this._L = layout(s.view, c); return this._L; }
+  get L() { const s = this.state, c = s.coverSep !== false, nt = s.anno.stickies.some(x => x.anchor), l = this._L; if (!l || l.view !== s.view || l.cover !== c || l.notes !== nt || l.np !== NP || l.v !== HSV) this._L = layout(s.view, c, nt); return this._L; }
   tagOf(id) { const t = this.state.tags.find(x => x.id === id); if (!t) return id === null ? PLAIN : { ...PLAIN, id }; return { ...t, ...PAL[t.pal] }; }
   firstTag() { return this.state.tags[0] ? this.state.tags[0].id : null; }
 
@@ -915,6 +924,7 @@ class Component extends DCLogic {
     if (ps.fileName !== s.fileName || ps.docId !== s.docId) document.title = s.docId && s.fileName ? s.fileName + '.pdf — Study Reader' : 'Study Reader';
     if (ps.page !== s.page || ps.zoom !== s.zoom || ps.left !== s.left || ps.right !== s.right || ps.view !== s.view || ps.coverSep !== s.coverSep || ps.vw !== s.vw || ps.numPages !== s.numPages) this.queueMeasure();
     if (ps.zoom !== s.zoom || ps.view !== s.view || ps.coverSep !== s.coverSep || ps.numPages !== s.numPages) this.sharpen();
+    if (ps.anno !== s.anno) { const hn = s.anno.stickies.some(x => x.anchor); if (hn !== this._hn) { this._hn = hn; this.refit(); } }
     if (ps.anno !== s.anno || ps.tags !== s.tags || ps.savedSigs !== s.savedSigs || ps.prot !== s.prot || ps.fileName !== s.fileName) {
       clearTimeout(this.saveT); this.saveT = setTimeout(() => this.persist(), 400);
     }
@@ -999,6 +1009,31 @@ class Component extends DCLogic {
       }
     }
   }
+  // pdf.js hands back "items" that may be whole lines or single glyphs depending on how the PDF was made.
+  // Regroup them into real words (split on spaces, merge neighbours with no visible gap) so selection snaps to words.
+  toWords(items, vp1, Util) {
+    const ctx = this.mctx || (this.mctx = document.createElement('canvas').getContext('2d')), words = [];
+    const measure = (s, fh) => { ctx.font = `${fh}px 'DM Sans', sans-serif`; return ctx.measureText(s).width; };
+    let cur = null;
+    for (const it of items) {
+      if (!it.str) { if (it.hasEOL) cur = null; continue; }
+      const m = Util.transform(vp1.transform, it.transform), fh = Math.hypot(m[2], m[3]);
+      if (!(fh > 0.5)) { cur = null; continue; }
+      const total = measure(it.str, fh), k = total > 0 && it.width > 0 ? it.width * vp1.scale / total : 1;
+      let off = 0;
+      for (const part of it.str.split(/(\s+)/)) {
+        if (!part) continue;
+        const w = measure(part, fh) * k;
+        if (/^\s+$/.test(part)) { cur = null; off += w; continue; }
+        const px = m[4] + off; off += w;
+        if (cur && Math.abs(m[5] - cur.base) < fh * 0.4 && px > cur.x && px - (cur.x + cur.w) < fh * 0.17) { cur.t += part; cur.w = px + w - cur.x; cur.fh = Math.max(cur.fh, fh); }
+        else { cur = { t: part, x: px, w, fh, base: m[5] }; words.push(cur); }
+      }
+      if (it.hasEOL) cur = null;
+    }
+    return words.map(w => [w.t, +w.x.toFixed(2), +(w.base - w.fh * BASELINE).toFixed(2), +w.w.toFixed(2), +w.fh.toFixed(2)]);
+  }
+
   // ---------- sharp rendering: pages are drawn at the pixel size they are shown, like a browser PDF viewer ----------
   targetRS(n) { const dpr = window.devicePixelRatio || 1, h = HS[n] || PH; return Math.max(0.75, Math.min(4, this.state.zoom * dpr, Math.sqrt(16e6 / (PW * h)))); }
   visiblePages(margin) {
@@ -1023,12 +1058,13 @@ class Component extends DCLogic {
   }
   sharpen() { clearTimeout(this.shT); this.shT = setTimeout(() => this.doSharpen(), 140); }
   async doSharpen() {
-    const gen = this.gen; if (!this.vps || this.renderDoneGen !== gen || !NP) return;
+    const gen = this.gen; if (!this.vps || !NP) return;
     const tok = this.shTok = (this.shTok || 0) + 1, vis = this.visiblePages(0.6), page = this.state.page, set = new Set(vis);
     vis.sort((a, b) => Math.abs(a - page) - Math.abs(b - page));
     for (const n of vis) {
       if (gen !== this.gen || tok !== this.shTok) return;
       const target = this.targetRS(n), cur = this.rs[n] || 0;
+      if (!cur) continue; // not painted yet: the main render loop will get to it
       if (cur < target * 0.94 || cur > target * 1.7) await this.paint(n, target, gen);
     }
     // pages that scrolled far away drop back to a light bitmap to keep memory bounded
@@ -1062,10 +1098,16 @@ class Component extends DCLogic {
     return list.find(k => loc.x >= k.x && loc.x <= k.x + k.w && loc.y >= k.y && loc.y <= k.y + k.h) || null;
   }
   onStageMove = e => {
-    if (this.state.tool !== 'select' || e.buttons || !NP) { if (this.state.linkHover) this.setState({ linkHover: false }); return; }
-    const over = !!this.linkAt(e) && !(e.target.closest && e.target.closest('[data-pop]'));
-    if (over !== this.state.linkHover) this.setState({ linkHover: over });
+    const clear = () => { if (this.hoverLink) { this.hoverLink = null; this.setState({ linkHover: false, linkTip: null }); } };
+    if (this.state.tool !== 'select' || e.buttons || !NP || (e.target.closest && e.target.closest('[data-pop]'))) { clear(); return; }
+    const k = this.linkAt(e); if (!k) { clear(); return; }
+    if (k === this.hoverLink) return;
+    this.hoverLink = k;
+    const loc = this.toLocal(...this.pt(e)), o = this.L.pos[loc.page];
+    const label = k.url ? (k.url.startsWith('mailto:') ? 'Email ' + k.url.slice(7) : 'Open ' + k.url.replace(/^https?:\/\//i, '').replace(/\/$/, '').slice(0, 64)) : 'Go to page ' + k.page;
+    this.setState({ linkHover: true, linkTip: { x: o.x + k.x, y: o.y + k.y, w: k.w, h: k.h, label, pos: k.y < 40 ? 'top:' + (k.h + 6) + 'px' : 'bottom:6px', origin: k.y < 40 ? 'left top' : 'left bottom' } });
   };
+  onStageLeave = () => { if (this.hoverLink) { this.hoverLink = null; this.setState({ linkHover: false, linkTip: null }); } };
   followLink(e) {
     if (this.state.tool !== 'select' || e.button !== 0 || !this.downPt) return false;
     if (Math.hypot(e.clientX - this.downPt[0], e.clientY - this.downPt[1]) > 5) return false;
@@ -1101,25 +1143,23 @@ class Component extends DCLogic {
     const ok = id === 'default' ? OCR_KEY : OCR_KEY + ':' + id; let cache = {};
     try { cache = JSON.parse(localStorage.getItem(ok) || '{}'); } catch (e) {}
     const need = [], Util = this.pdfjs.Util;
-    const vis = new Set(this.visiblePages(0.6));
-    for (let i = 1; i <= vps.length; i++) {
+    const first = this.visiblePages(0.6), order = [...first, ...Array.from({ length: vps.length }, (_, k) => k + 1).filter(n => !first.includes(n))];
+    let done = 0;
+    for (const i of order) {
       if (gen !== this.gen) return;
       const { p, w1 } = vps[i - 1];
       // pages near the viewport render at their on-screen pixel size; the rest stay light until scrolled to
-      const c = await this.paint(i, vis.has(i) ? this.targetRS(i) : 1, gen);
+      const c = await this.paint(i, this.visiblePages(0.6).includes(i) ? this.targetRS(i) : 1, gen);
       if (gen !== this.gen) return;
       if (!c) continue;
       try { const th = document.createElement('canvas'); th.width = 240; th.height = Math.round(240 * c.height / c.width); th.getContext('2d').drawImage(c, 0, 0, th.width, th.height); this.thumbs[i] = th.toDataURL('image/jpeg', 0.82); } catch (e) {}
       // batch UI updates so a long document doesn't re-render the whole reader once per page
       const now = performance.now();
-      if (now - (this.lastStatusAt || 0) > 160 || i === vps.length) { this.lastStatusAt = now; this.setState(st => ({ pdfStatus: `Rendering page ${i} of ${vps.length}…`, thumbV: (st.thumbV || 0) + 1 })); }
+      done++;
+      if (now - (this.lastStatusAt || 0) > 160 || done === vps.length) { this.lastStatusAt = now; this.setState(st => ({ pdfStatus: `Rendering page ${done} of ${vps.length}…`, thumbV: (st.thumbV || 0) + 1 })); }
       const tc = await p.getTextContent(), vp1 = p.getViewport({ scale: PW / w1 });
-      if (tc.items.some(it => it.str.trim())) {
-        this.buildLayer(i, tc.items.filter(it => it.str.trim()).map(it => {
-          const m = Util.transform(vp1.transform, it.transform), fh = Math.hypot(m[2], m[3]);
-          return [it.str, m[4], m[5] - fh * BASELINE, it.width * vp1.scale, fh];
-        }));
-      } else if (cache[i]) this.buildLayer(i, cache[i]);
+      if (tc.items.some(it => it.str.trim())) this.buildLayer(i, this.toWords(tc.items, vp1, Util));
+      else if (cache[i]) this.buildLayer(i, cache[i]);
       else need.push([i]);
       this.loadLinks(i, p, vp1);
     }
@@ -1775,7 +1815,7 @@ class Component extends DCLogic {
         this.sharpen();
       },
       scrollRef: this.scrollRef, stageRef: this.stageRef, liveRef: this.liveRef, sigCanvasRef: this.sigCanvasRef, searchInputRef: this.searchInputRef,
-      onStageDown: this.onStageDown, onStageUp: this.onStageUp, onStageMove: this.onStageMove,
+      onStageDown: this.onStageDown, onStageUp: this.onStageUp, onStageMove: this.onStageMove, onStageLeave: this.onStageLeave, linkAttr: s.linkHover ? 'true' : 'false', hasLinkTip: !!s.linkTip, linkTip: s.linkTip || { x: 0, y: 0, w: 0, h: 0, label: '', pos: 'bottom:6px', origin: 'left bottom' },
       userSelect: s.tool === 'select' || s.tool === 'highlight' ? 'text' : 'none', stageCursor: s.tool === 'highlight' ? 'text' : s.linkHover ? 'pointer' : 'auto',
       docFilter: s.locked ? 'blur(14px)' : 'none',
       hlRects, searchRects, links, strokes, stickies, texts, sigs,
