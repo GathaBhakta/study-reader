@@ -65,7 +65,7 @@ function createWindow() {
   });
   win.on('closed', () => { win = null; rendererReady = false; forceClose = false; });
   // links and new windows never navigate the reader itself
-  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^(https?:|mailto:)/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('app://')) { e.preventDefault(); if (/^https?:/i.test(url)) shell.openExternal(url); } });
   win.loadURL(ENTRY);
 }
