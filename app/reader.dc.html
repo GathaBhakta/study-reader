@@ -327,6 +327,46 @@ textarea::placeholder,input::placeholder{color:#5A5872}
     </sc-if>
 
     <div style="flex:1;min-width:0;position:relative;display:flex;flex-direction:column">
+      <sc-if value="{{ hasJb }}">
+        <div data-keep="1" data-pop="1" style="position:absolute;left:50%;top:16px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;z-index:25">
+          <div role="group" aria-label="Jump back" onKeyDown="{{ jbKey }}" style="height:44px;display:flex;align-items:center;gap:4px;padding:0 4px 0 6px;border-radius:22px;background:var(--ink);color:var(--on-ink);box-shadow:0 8px 24px rgba(43,42,85,.22);white-space:nowrap">
+            <button onClick="{{ jbBack }}" aria-label="{{ jbAria }}" style="height:36px;display:flex;align-items:center;gap:4px;padding:0 4px 0 8px;border:0;border-radius:18px;background:transparent;color:inherit;cursor:pointer;font:inherit" style-hover="background:color-mix(in srgb,var(--on-ink) 12%,transparent)">
+              <svg width="18" height="18" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M9 14L4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 010 11H11"></path></svg>
+              <span style="font-size:13px;font-weight:500;padding-left:4px">{{ jbLabel }}</span>
+              <sc-if value="{{ jbHasSub }}"><span style="font-size:12px;color:color-mix(in srgb,var(--on-ink) 72%,transparent);padding:0 8px 0 6px;max-width:220px;overflow:hidden;text-overflow:ellipsis">{{ jbSub }}</span></sc-if>
+            </button>
+            <span style="width:1px;height:20px;background:color-mix(in srgb,var(--on-ink) 25%,transparent)"></span>
+            <button onClick="{{ jbToggleMenu }}" title="Recent locations" aria-label="Recent locations" aria-haspopup="menu" aria-expanded="{{ jbMenu }}" style="width:36px;height:36px;border:0;border-radius:18px;display:grid;place-items:center;background:{{ jbChevBg }};color:inherit;cursor:pointer"><svg width="16" height="16" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M7 10l5 5 5-5"></path></svg></button>
+            <button onClick="{{ jbDismiss }}" title="Dismiss" aria-label="Dismiss" style="width:36px;height:36px;border:0;border-radius:18px;display:grid;place-items:center;background:transparent;color:inherit;cursor:pointer" style-hover="background:color-mix(in srgb,var(--on-ink) 12%,transparent)"><svg width="14" height="14" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"><path d="M7 7l10 10M17 7L7 17"></path></svg></button>
+          </div>
+          <sc-if value="{{ jbMenu }}">
+            <div role="menu" style="width:340px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 12px 32px rgba(43,42,85,.12);display:flex;flex-direction:column;gap:2px">
+              <div style="font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);padding:8px 10px 4px">Recent locations</div>
+              <sc-for list="{{ jbRecent }}" as="rc">
+                <button role="menuitem" onClick="{{ rc.onClick }}" style="height:44px;display:flex;align-items:center;gap:12px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:var(--text);cursor:pointer;text-align:left;font:inherit" style-hover="background:var(--fill)">
+                  <span style="font-family:{{ fMono }};font-size:11px;min-width:44px;color:var(--text)">{{ rc.pg }}</span>
+                  <span style="flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ rc.name }}</span>
+                  <span style="font-size:11.5px;color:var(--text-2);white-space:nowrap">{{ rc.when }}</span>
+                </button>
+              </sc-for>
+              <sc-if value="{{ jbCanBm }}">
+                <div style="height:1px;background:var(--line-2);margin:4px 6px"></div>
+                <button role="menuitem" onClick="{{ jbBookmark }}" style="height:40px;display:flex;align-items:center;gap:10px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:var(--text);cursor:pointer;font:inherit;font-size:13px;text-align:left" style-hover="background:var(--fill)"><svg width="18" height="18" viewBox="0 0 24 24" style="flex:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none"><path d="M7 4.5h10a1 1 0 011 1V20l-6-4-6 4V5.5a1 1 0 011-1z"></path></svg>{{ jbBmLabel }}</button>
+              </sc-if>
+            </div>
+          </sc-if>
+        </div>
+      </sc-if>
+      <sc-if value="{{ hasJbFwd }}">
+        <div data-keep="1" data-pop="1" style="position:absolute;left:50%;top:16px;transform:translateX(-50%);height:44px;display:flex;align-items:center;gap:4px;padding:0 4px 0 6px;border-radius:22px;background:var(--surface);color:var(--text);border:1px solid var(--line);box-shadow:0 8px 24px rgba(43,42,85,.12);white-space:nowrap;z-index:25">
+          <button onClick="{{ jbFwdGo }}" aria-label="{{ jbFwdAria }}" style="height:36px;display:flex;align-items:center;gap:8px;padding:0 6px 0 10px;border:0;border-radius:18px;background:transparent;color:inherit;cursor:pointer;font:inherit" style-hover="background:var(--fill)">
+            <span style="font-size:13px;font-weight:500">{{ jbFwdLabel }}</span>
+            <sc-if value="{{ jbFwdHasSub }}"><span style="font-size:12px;color:var(--text-2);max-width:200px;overflow:hidden;text-overflow:ellipsis">{{ jbFwdSub }}</span></sc-if>
+            <svg width="18" height="18" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M15 14l5-5-5-5"></path><path d="M20 9H9.5a5.5 5.5 0 000 11H13"></path></svg>
+          </button>
+          <button onClick="{{ jbFwdDismiss }}" title="Dismiss" aria-label="Dismiss" style="width:36px;height:36px;border:0;border-radius:18px;display:grid;place-items:center;background:transparent;color:inherit;cursor:pointer" style-hover="background:var(--fill)"><svg width="14" height="14" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"><path d="M7 7l10 10M17 7L7 17"></path></svg></button>
+        </div>
+      </sc-if>
       <div ref="{{ scrollRef }}" onScroll="{{ onScroll }}" onPointerDown="{{ onDeskDown }}" style="flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable both-edges;background:var(--desk)">
         <div style="width:{{ wrapW }}px;height:{{ wrapH }}px;margin:24px auto 120px;overflow:hidden;filter:{{ docFilter }}">
           <div ref="{{ stageRef }}" onPointerDown="{{ onStageDown }}" onMouseDown="{{ onStageMouseDown }}" onPointerUp="{{ onStageUp }}" onPointerMove="{{ onStageMove }}" onPointerLeave="{{ onStageLeave }}" data-linkhover="{{ linkAttr }}" style="width:{{ stageW }}px;height:{{ stageH }}px;position:relative;transform:scale({{ zoom }});transform-origin:0 0;user-select:{{ userSelect }};cursor:{{ stageCursor }}">
@@ -976,7 +1016,7 @@ class Component extends DCLogic {
     bmStyle: (() => { try { return JSON.parse(localStorage.getItem('sr-bm-style')) || { fill: 'ink', color: '#B4447F' }; } catch (e) { return { fill: 'ink', color: '#B4447F' }; } })(),
     bmNames: (() => { try { return JSON.parse(localStorage.getItem('sr-bm-names')) || {}; } catch (e) { return {}; } })(), bmPop: null, bmPopDraft: '', bmEdit: null, bmEditDraft: '', bmUndo: null,
     bmPromoOff: (() => { try { return !!localStorage.getItem('sr-bm-promo-off'); } catch (e) { return false; } })(),
-    tool: 'select', cat: 'd', noteCat: 'k', textCat: null, penCat: null, penW: 2, penOnly: false,
+    jb: null, jbFwd: null, jbMenu: false, jbHist: [], tool: 'select', cat: 'd', noteCat: 'k', textCat: null, penCat: null, penW: 2, penOnly: false,
     zoom: 1, page: 1, pageInput: '1', left: null, right: true, view: prefs.view || 'single', coverSep: prefs.coverSep ?? true, docId: null, numPages: 0, tabs: [], toc: [], fileMenu: false, dropping: false, linkHover: false, linkTip: null,
     anno: EMPTY, savedAnno: EMPTY, tags: TAGS0, savedTags: TAGS0,
     selMenu: null, activeHl: null, selSig: null, filter: 'all', hoverNote: null, tagPick: null,
@@ -1042,13 +1082,13 @@ class Component extends DCLogic {
       if (e.target.closest && e.target.closest('[data-keep]')) return;
       const s = this.state; if (s.fileMenu || s.saveMenu || s.fontMenu || s.themeMenu || s.searchOpen || s.lockMenu || s.tagPick || s.bmPop) { if (s.bmPop) this.renameBm(s.bmPop, s.bmPopDraft); } if (s.fileMenu || s.saveMenu || s.fontMenu || s.themeMenu || s.searchOpen || s.lockMenu || s.tagPick || s.bmPop) this.setState({ fileMenu: false, saveMenu: false, fontMenu: false, themeMenu: false, searchOpen: false, lockMenu: false, tagPick: null, bmPop: null });
     };
-    window.addEventListener('keydown', this.onKey); this.onBmImg = () => this.forceUpdate(); window.addEventListener('bm-ribbon-change', this.onBmImg); window.addEventListener('pointerdown', this.onDocDown, true);
+    this.onMouseNav = e => { if (e.button === 3) { e.preventDefault(); this.jbBack(); } else if (e.button === 4) { e.preventDefault(); this.jbForward(); } }; window.addEventListener('mouseup', this.onMouseNav); window.addEventListener('keydown', this.onKey); this.onBmImg = () => this.forceUpdate(); window.addEventListener('bm-ribbon-change', this.onBmImg); window.addEventListener('pointerdown', this.onDocDown, true);
     this.onWheel = e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); this.setZoom(this.state.zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); } };
     const sc = this.scrollRef.current; if (sc) sc.addEventListener('wheel', this.onWheel, { passive: false });
   }
   componentWillUnmount() {
     window.removeEventListener('resize', this.onResize); this.ro && this.ro.disconnect(); cancelAnimationFrame(this.mRaf);
-    window.removeEventListener('keydown', this.onKey); window.removeEventListener('bm-ribbon-change', this.onBmImg); window.removeEventListener('pointerdown', this.onDocDown, true);
+    window.removeEventListener('mouseup', this.onMouseNav); window.removeEventListener('keydown', this.onKey); window.removeEventListener('bm-ribbon-change', this.onBmImg); window.removeEventListener('pointerdown', this.onDocDown, true);
     const sc = this.scrollRef.current; if (sc) sc.removeEventListener('wheel', this.onWheel);
     clearTimeout(this.alertT); clearTimeout(this.toastT); clearTimeout(this.refitT);
     this.unhookShell && this.unhookShell();
@@ -1168,7 +1208,7 @@ class Component extends DCLogic {
       const cur = this.state.tabs.map(t => t.id === this.state.docId ? { ...t, name: this.state.fileName } : t);
       const tabs = cur.some(t => t.id === id) ? cur : [...cur, { id, name: src.name }];
       const first = !this.state.tabs.length;
-      const base = { tabs, docId: id, numPages: NP, page: 1, pageInput: '1', selMenu: null, activeHl: null, selSig: null, tagPick: null, search: { q: '', hits: [], idx: 0 }, searchOpen: false, toc: [], tool: 'select' };
+      const base = { tabs, docId: id, numPages: NP, page: 1, jb: null, jbFwd: null, jbMenu: false, jbHist: [], pageInput: '1', selMenu: null, activeHl: null, selSig: null, tagPick: null, search: { q: '', hits: [], idx: 0 }, searchOpen: false, toc: [], tool: 'select' };
       if (first && !this.state.left && window.innerWidth >= 900) base.left = 'toc';
       if (saved && saved.anno) {
         const anno = { ...EMPTY, ...saved.anno };
@@ -1325,7 +1365,7 @@ class Component extends DCLogic {
     const sel = window.getSelection(); if (sel && !sel.isCollapsed) return false;
     if (e.target.closest && e.target.closest('[data-pop]')) return false;
     const k = this.linkAt(e); if (!k) return false;
-    if (k.url) window.open(k.url); else this.goPage(k.page);
+    if (k.url) window.open(k.url); else this.jump(() => this.goPage(k.page));
     return true;
   }
   // ---------- selection: our own word-snapped drag, so it never depends on how the browser treats gaps in a PDF text layer ----------
@@ -1502,7 +1542,7 @@ class Component extends DCLogic {
     this.gen = (this.gen || 0) + 1; NP = 0; HS = {}; HSV++;
     this.bmp = {}; this.words = {}; this.thumbs = {}; this.hist = []; this.fut = []; this.doc = null; this.loadingDoc = false;
     this.rs = {}; this.links = {}; this.vps = null; this.renderDoneGen = -1; this.popd = {}; this.painting = {}; this.wantText = new Set();
-    this.setState({ tabs: [], docId: null, numPages: 0, fileName: '', page: 1, pageInput: '1', toc: [], anno: EMPTY, savedAnno: EMPTY, manualAt: null, prot: { ...PROT0 }, locked: false, pdfStatus: '', tool: 'select', selMenu: null, activeHl: null, selSig: null, tagPick: null, search: { q: '', hits: [], idx: 0 }, searchOpen: false });
+    this.setState({ tabs: [], docId: null, numPages: 0, jb: null, jbFwd: null, jbMenu: false, jbHist: [], fileName: '', page: 1, pageInput: '1', toc: [], anno: EMPTY, savedAnno: EMPTY, manualAt: null, prot: { ...PROT0 }, locked: false, pdfStatus: '', tool: 'select', selMenu: null, activeHl: null, selSig: null, tagPick: null, search: { q: '', hits: [], idx: 0 }, searchOpen: false });
   }
   pickFile = () => { this.setState({ fileMenu: false }); const el = this.fileRef.current; if (el) el.click(); };
   onOpenFile = e => {
@@ -1556,16 +1596,71 @@ class Component extends DCLogic {
   }
   scrollTo(page, y, smooth = true) {
     const sc = this.scrollRef.current, wrap = this.stageRef.current && this.stageRef.current.parentElement; if (!sc || !wrap) return;
-    const p = this.L.pos[page] || { y: 0 };
-    sc.scrollTo({ top: Math.max(0, wrap.offsetTop + (p.y + y) * this.state.zoom - sc.clientHeight * 0.3), behavior: smooth ? 'smooth' : 'auto' });
+    const p = this.L.pos[page] || { y: 0 }, top = Math.max(0, wrap.offsetTop + (p.y + y) * this.state.zoom - sc.clientHeight * 0.3);
+    this.jbLand(top, page);
+    sc.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
   }
   goPage(n, smooth = true) {
     if (!NP) return;
     n = Math.max(1, Math.min(NP, n | 0));
     const sc = this.scrollRef.current, wrap = this.stageRef.current && this.stageRef.current.parentElement; if (!sc || !wrap) return;
-    sc.scrollTo({ top: wrap.offsetTop + this.L.pos[n].y * this.state.zoom - 12, behavior: smooth ? 'smooth' : 'auto' });
+    const top = wrap.offsetTop + this.L.pos[n].y * this.state.zoom - 12;
+    this.jbLand(top, n);
+    sc.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
     this.setState({ page: n, pageInput: String(n) });
   }
+  // ---------- jump back ----------
+  // A "qualifying jump" is one discrete navigation (link, contents, bookmark, thumbnail, search, typed page, notes card).
+  // It is always remembered; the Back pill only appears when it moved the view farther than one screen.
+  jbHere() { const sc = this.scrollRef.current; return { top: sc ? sc.scrollTop : 0, zoom: this.state.zoom, page: this.state.page, t: Date.now() }; }
+  jump(fn, opts = {}) {
+    if (!this.scrollRef.current || !this.state.docId) return fn();
+    let origin = this.jbHere(), push = true;
+    if (opts.search) { if (this.searchOrigin) { origin = this.searchOrigin; push = false; } else this.searchOrigin = origin; }
+    this.jbArm = { origin, push };
+    try { fn(); } finally { this.jbArm = null; }
+  }
+  jbLand(top, page) {
+    const a = this.jbArm, sc = this.scrollRef.current; if (!a || !sc) return;
+    this.jbDest = { top, page };
+    this.jbArm = null;
+    const { origin } = a;
+    if (a.push) this.setState(s => ({ jbHist: [...s.jbHist, origin].slice(-20) }));
+    this.jbQuiet = performance.now() + 1000; // ignore the scroll events our own smooth scroll produces
+    clearTimeout(this.jbFwdT);
+    this.setState({ jbFwd: null, jbMenu: false, jb: Math.abs(top - origin.top) > sc.clientHeight ? origin : null });
+  }
+  jbMove(o, cb) {
+    const sc = this.scrollRef.current; if (!sc) return;
+    this.jbQuiet = performance.now() + 1200;
+    const go = () => sc.scrollTo({ top: o.top, behavior: 'smooth' });
+    if (Math.abs(o.zoom - this.state.zoom) > 0.001) this.setZoom(o.zoom, () => { this.jbQuiet = performance.now() + 1200; go(); }); else go();
+    cb && cb();
+  }
+  jbShowFwd(from) {
+    clearTimeout(this.jbFwdT);
+    this.setState({ jbFwd: from, jbMenu: false });
+    this.jbFwdT = setTimeout(() => this.setState({ jbFwd: null }), 8000);
+  }
+  jbBack = () => {
+    const s = this.state, target = s.jb || s.jbHist[s.jbHist.length - 1]; if (!target) return;
+    const here = this.jbHere(), d = this.jbDest; if (d && Math.abs(d.top - here.top) < 8) here.page = d.page; // sitting at the jump's destination
+    this.setState(st => ({ jb: null, jbMenu: false, jbHist: st.jbHist.filter(h => h !== target) }));
+    this.jbMove(target, () => this.jbShowFwd({ ...here, at: target.top }));
+  };
+  jbForward = () => {
+    const f = this.state.jbFwd; if (!f) return;
+    const here = this.jbHere(); clearTimeout(this.jbFwdT);
+    this.setState(st => ({ jbFwd: null, jb: here, jbHist: [...st.jbHist, here].slice(-20) }));
+    this.jbMove(f);
+  };
+  jbOnScroll(sc) {
+    if (performance.now() < (this.jbQuiet || 0)) return;
+    const s = this.state;
+    if (s.jb && Math.abs(sc.scrollTop - s.jb.top) <= sc.clientHeight) this.setState({ jb: null, jbMenu: false });
+    if (s.jbFwd && Math.abs(sc.scrollTop - s.jbFwd.at) > sc.clientHeight) { clearTimeout(this.jbFwdT); this.setState({ jbFwd: null }); }
+  }
+  jbWhen(t) { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m === 1 ? '1 min ago' : m < 60 ? m + ' min ago' : Math.round(m / 60) + ' h ago'; }
   stepPage(d) {
     if (!NP) return;
     const rows = this.L.rows, p = this.state.page, ri = Math.max(0, rows.findIndex(r => r.includes(p))), nr = Math.max(0, Math.min(rows.length - 1, ri + d));
@@ -1783,12 +1878,12 @@ class Component extends DCLogic {
       for (let p = 1; p <= NP && hits.length < 200; p++) this.searchPage(p, ql).forEach(h => { if (hits.length < 200) hits.push({ id: uid(), page: p, ...h }); });
     }
     this.setState(s => ({ search: { ...s.search, hits, idx: 0 } }));
-    if (hits.length) this.scrollTo(hits[0].page, hits[0].rects[0].y);
+    if (hits.length) this.jump(() => this.scrollTo(hits[0].page, hits[0].rects[0].y), { search: true }); else this.searchOrigin = null;
   }
   stepSearch(d) {
     const s = this.state.search; if (!s.hits.length) return;
     const idx = (s.idx + d + s.hits.length) % s.hits.length, h = s.hits[idx];
-    this.setState({ search: { ...s, idx } }); this.scrollTo(h.page, h.rects[0].y);
+    this.setState({ search: { ...s, idx } }); this.jump(() => this.scrollTo(h.page, h.rects[0].y), { search: true });
   }
 
   // ---------- file ----------
@@ -1878,7 +1973,9 @@ class Component extends DCLogic {
     if (mod && k === 'y') { e.preventDefault(); this.redo(); return; }
     if (mod && (k === '=' || k === '+')) { e.preventDefault(); this.setZoom(this.state.zoom + 0.1); return; }
     if (mod && k === '-') { e.preventDefault(); this.setZoom(this.state.zoom - 0.1); return; }
+    if (mod && (k === '[' || k === ']')) { e.preventDefault(); k === '[' ? this.jbBack() : this.jbForward(); return; }
     if (mod) return;
+    if (e.altKey && (k === 'arrowleft' || k === 'arrowright')) { e.preventDefault(); k === 'arrowleft' ? this.jbBack() : this.jbForward(); return; }
     if (k === 'escape') { this.setState({ tool: 'select', selMenu: null, activeHl: null, selSig: null, modal: null, lockMenu: false, tagPick: null, saveMenu: false, themeMenu: false, fontMenu: false }); return; }
     if ((k === 'delete' || k === 'backspace') && (this.state.activeHl || this.state.selSig)) { e.preventDefault(); if (this.state.activeHl) this.del('hls', this.state.activeHl); else this.del('sigs', this.state.selSig); this.setState({ activeHl: null, selSig: null }); return; }
     if (!this.state.docId) return;
@@ -2034,7 +2131,7 @@ class Component extends DCLogic {
 
     // panels
     const tagIds = new Set(s.tags.map(x => x.id));
-    const toc = s.toc.map((x, i) => ({ key: i, label: x.label, num: pad(x.page), onClick: () => this.goPage(x.page) }));
+    const toc = s.toc.map((x, i) => ({ key: i, label: x.label, num: pad(x.page), onClick: () => this.jump(() => this.goPage(x.page)) }));
 
     const pass = c => s.filter === 'all' || s.filter === c;
     const nbGroups = [];
@@ -2044,13 +2141,13 @@ class Component extends DCLogic {
       const ts = A.texts.filter(x => x.page === n && x.text.trim() && (s.filter === 'all' || x.cat === s.filter));
       const inkGroups = {}; A.strokes.filter(k => k.page === n && k.cat && pass(k.cat)).forEach(k => { inkGroups[k.cat] = (inkGroups[k.cat] || 0) + 1; });
       const items = [
-        ...hs.map(h => { const c = T(h.cat), st = A.stickies.find(x => x.anchor === h.id); return { key: h.id, catName: c.name, kind: st ? 'highlight + note' : 'highlight', fill: c.fill, deep: c.deep, ...D(c), hasQuote: true, quote: h.text, hasNote: !!(st && st.text), note: st ? st.text : '', onClick: () => { this.scrollTo(h.page, h.rects[0].y); this.setState({ activeHl: h.id }); } }; }),
-        ...fs.map(x => { const c = T(x.cat); return { key: x.id, catName: c.name, kind: 'note', fill: c.fill, deep: c.deep, ...D(c), hasQuote: false, quote: '', hasNote: true, note: x.text || 'Empty note', onClick: () => { this.scrollTo(x.page, x.y); this.setState({ focusId: x.id }); } }; }),
-        ...ts.map(x => { const c = T(x.cat); return { key: x.id, catName: x.cat ? c.name : 'Untagged', kind: 'your writing', fill: x.cat ? c.fill : '#FFFFFF', deep: c.deep, hasQuote: false, quote: '', hasNote: true, note: x.text, onClick: () => { this.scrollTo(x.page, x.y); this.setState({ focusId: x.id }); } }; }),
-        ...Object.keys(inkGroups).map(cid => { const c = T(cid), k = inkGroups[cid]; return { key: n + cid, catName: c.name, kind: 'pen', fill: c.fill, deep: c.deep, ...D(c), hasQuote: false, quote: '', hasNote: true, note: k === 1 ? '1 handwritten stroke' : `${k} handwritten strokes`, onClick: () => this.goPage(n) }; })
+        ...hs.map(h => { const c = T(h.cat), st = A.stickies.find(x => x.anchor === h.id); return { key: h.id, catName: c.name, kind: st ? 'highlight + note' : 'highlight', fill: c.fill, deep: c.deep, ...D(c), hasQuote: true, quote: h.text, hasNote: !!(st && st.text), note: st ? st.text : '', onClick: () => { this.jump(() => this.scrollTo(h.page, h.rects[0].y)); this.setState({ activeHl: h.id }); } }; }),
+        ...fs.map(x => { const c = T(x.cat); return { key: x.id, catName: c.name, kind: 'note', fill: c.fill, deep: c.deep, ...D(c), hasQuote: false, quote: '', hasNote: true, note: x.text || 'Empty note', onClick: () => { this.jump(() => this.scrollTo(x.page, x.y)); this.setState({ focusId: x.id }); } }; }),
+        ...ts.map(x => { const c = T(x.cat); return { key: x.id, catName: x.cat ? c.name : 'Untagged', kind: 'your writing', fill: x.cat ? c.fill : '#FFFFFF', deep: c.deep, hasQuote: false, quote: '', hasNote: true, note: x.text, onClick: () => { this.jump(() => this.scrollTo(x.page, x.y)); this.setState({ focusId: x.id }); } }; }),
+        ...Object.keys(inkGroups).map(cid => { const c = T(cid), k = inkGroups[cid]; return { key: n + cid, catName: c.name, kind: 'pen', fill: c.fill, deep: c.deep, ...D(c), hasQuote: false, quote: '', hasNote: true, note: k === 1 ? '1 handwritten stroke' : `${k} handwritten strokes`, onClick: () => this.jump(() => this.goPage(n)) }; })
       ];
       if (!items.length) continue;
-      nbGroups.push({ key: n, label: this.secLabel(n), items, onClick: () => this.goPage(n) });
+      nbGroups.push({ key: n, label: this.secLabel(n), items, onClick: () => this.jump(() => this.goPage(n)) });
     }
     const countOf = c => A.hls.filter(h => h.cat === c).length + A.stickies.filter(x => !x.anchor && x.cat === c).length + A.texts.filter(x => x.cat === c && x.text.trim()).length + A.strokes.filter(k => k.cat === c).length;
     const total = A.hls.length + A.stickies.filter(x => !x.anchor).length + A.texts.filter(x => x.text.trim()).length;
@@ -2117,13 +2214,28 @@ class Component extends DCLogic {
       zoom: z, invZ: 1 / z, zoomLabel: Math.round(z * 100) + '%',
       zoomIn: () => this.setZoom(z + 0.1), zoomOut: () => this.setZoom(z - 0.1), zoomFit: () => this.fit(),
       pageInput: s.pageInput, onPageInput: e => this.setState({ pageInput: e.target.value.replace(/\D/g, '').slice(0, 2) }),
-      onPageKey: e => { if (e.key === 'Enter') { this.goPage(+s.pageInput || 1); e.target.blur(); } }, onPageBlur: () => this.setState({ pageInput: String(s.page) }),
+      onPageKey: e => { if (e.key === 'Enter') { this.jump(() => this.goPage(+s.pageInput || 1)); e.target.blur(); } }, onPageBlur: () => this.setState({ pageInput: String(s.page) }),
       prevPage: () => this.stepPage(-1), nextPage: () => this.stepPage(1),
+      ...(() => {
+        const jb = s.jb, f = s.jbFwd, sub = jb ? this.tocAt(jb.page) : '', fsub = f ? this.tocAt(f.page) : '';
+        return {
+          hasJb: !!jb, jbLabel: jb ? 'Back to p. ' + jb.page : '', jbSub: sub, jbHasSub: !!sub, jbAria: jb ? 'Back to page ' + jb.page + (sub ? ', ' + sub : '') : '',
+          jbBack: this.jbBack, jbDismiss: () => this.setState({ jb: null, jbMenu: false }), jbToggleMenu: () => this.setState({ jbMenu: !s.jbMenu }), jbMenu: s.jbMenu,
+          jbChevBg: s.jbMenu ? 'color-mix(in srgb,var(--on-ink) 16%,transparent)' : 'transparent',
+          jbKey: e => { if (e.key === 'Escape') this.setState({ jb: null, jbMenu: false }); },
+          jbRecent: s.jbHist.slice(-5).reverse().map((h, i) => ({ key: i + ':' + h.t, pg: 'p. ' + h.page, name: this.tocAt(h.page) || 'Page ' + h.page, when: this.jbWhen(h.t), onClick: () => { this.setState({ jb: null, jbMenu: false }); this.jbMove(h); } })),
+          jbCanBm: !!jb && !(s.bms[s.docId] || []).includes(jb.page), jbBmLabel: jb ? 'Bookmark p. ' + jb.page : '',
+          jbBookmark: () => { if (!jb) return; this.toggleBm(jb.page); this.setState({ bmPop: null, jbMenu: false }); },
+          hasJbFwd: !!f && !jb, jbFwdLabel: f ? 'Forward to p. ' + f.page : '', jbFwdSub: fsub, jbFwdHasSub: !!fsub, jbFwdAria: f ? 'Forward to page ' + f.page + (fsub ? ', ' + fsub : '') : '',
+          jbFwdGo: this.jbForward, jbFwdDismiss: () => { clearTimeout(this.jbFwdT); this.setState({ jbFwd: null }); }
+        };
+      })(),
       onScroll: () => {
         const sc = this.scrollRef.current, wrap = this.stageRef.current && this.stageRef.current.parentElement; if (!sc || !wrap) return;
         const y = (sc.scrollTop - wrap.offsetTop + sc.clientHeight * 0.35) / this.state.zoom, LL = this.L;
         let p = 1; for (const r of LL.rows) { if (LL.pos[r[0]].y <= y) p = r[0]; else break; }
         if (p !== this.state.page) this.setState({ page: p, pageInput: String(p) });
+        this.jbOnScroll(sc);
         this.syncPages();
       },
       scrollRef: this.scrollRef, stageRef: this.stageRef, liveRef: this.liveRef, sigCanvasRef: this.sigCanvasRef, searchInputRef: this.searchInputRef,
@@ -2152,7 +2264,7 @@ class Component extends DCLogic {
         return { pvIsImg: !!img, pvImgEl: img ? React.createElement('img', { src: img, style: { width: '100%', maxHeight: 64, objectFit: 'contain', objectPosition: 'left bottom', display: 'block' } }) : null, pvIsType: isType, pvEmpty: !img && !isType,
           pvFoot: s.sigLabel || s.sigDate, pvLine: s.sigLabel ? '1px solid #2B2A55' : '0', pvLabel: s.sigLabel ? 'Signed' : '', pvDate: s.sigDate ? fmtDate() : '' }; })(),
       leftOpen: !!s.left, isToc: s.left === 'toc', isFile: s.left === 'file', isThumbs: s.left === 'thumbs', leftTitle: { file: 'File', thumbs: 'Thumbnails', toc: 'Contents', bm: 'Bookmarks' }[s.left] || '',
-      thumbs: s.left === 'thumbs' ? Array.from({ length: NP }, (_, i) => { const n = i + 1, on = n === s.page; return { key: s.docId + n, n, bm: (s.bms[s.docId] || []).includes(n), rib: this.bmRib(), img: this.thumbs[n] ? React.createElement('img', { src: this.thumbs[n], alt: '', draggable: false, style: { width: '100%', height: '100%', display: 'block', objectFit: 'cover' } }) : null, ready: !!this.thumbs[n], ratio: PW + ' / ' + (HS[n] || PH), ring: on ? '2px solid var(--text)' : '0 solid transparent', color: on ? 'var(--text)' : 'var(--text-2)', fw: on ? 600 : 400, dots: A.hls.some(x => x.page === n) || A.stickies.some(x => x.page === n) || A.texts.some(x => x.page === n) || A.strokes.some(x => x.page === n), onClick: () => this.goPage(n) }; }) : [], numPages: NP,
+      thumbs: s.left === 'thumbs' ? Array.from({ length: NP }, (_, i) => { const n = i + 1, on = n === s.page; return { key: s.docId + n, n, bm: (s.bms[s.docId] || []).includes(n), rib: this.bmRib(), img: this.thumbs[n] ? React.createElement('img', { src: this.thumbs[n], alt: '', draggable: false, style: { width: '100%', height: '100%', display: 'block', objectFit: 'cover' } }) : null, ready: !!this.thumbs[n], ratio: PW + ' / ' + (HS[n] || PH), ring: on ? '2px solid var(--text)' : '0 solid transparent', color: on ? 'var(--text)' : 'var(--text-2)', fw: on ? 600 : 400, dots: A.hls.some(x => x.page === n) || A.stickies.some(x => x.page === n) || A.texts.some(x => x.page === n) || A.strokes.some(x => x.page === n), onClick: () => this.jump(() => this.goPage(n)) }; }) : [], numPages: NP,
       fileMenu: s.fileMenu, fileMenuBg: s.left === 'file' ? 'var(--fill)' : off, toggleFileMenu: () => this.setState({ left: s.left === 'file' ? null : 'file' }), fileRef: this.fileRef, onOpenFile: this.onOpenFile, pickFile: this.pickFile,
       menuSave: () => { this.setState({ fileMenu: false }); this.doSave(); }, menuSaveAs: () => this.setState({ fileMenu: false, modal: 'saveas', saveAs: { name: s.fileName + ' (annotated)', fmt: 'pdf' } }), menuExport: this.exportNotes,
       isSpread: s.view === 'spread', coverSep: s.coverSep !== false, coverBoxBg: s.coverSep !== false ? 'var(--ink)' : 'var(--surface)', toggleCoverSep: () => { const v = s.coverSep === false; this.savePref({ coverSep: v }); this.setState({ coverSep: v }); },
@@ -2163,7 +2275,7 @@ class Component extends DCLogic {
         const SW = ['#B4447F', '#973066', '#B86A35', '#A08A3E', '#5F7A52', '#3E8A84', '#5E6E96', '#8B7DA8'];
         return {
           rib, bmEmpty: !list.length, bmHereFill: here ? 'currentColor' : 'none',
-          bmList: list.map(n => { const on = n === s.page, auto = this.autoBmName(n), name = this.bmName(n); return { key: s.docId + ':' + n, rib, pg: 'p. ' + n, name, sub: name !== auto ? auto : (on ? 'You’re here' : 'Page ' + n), on, bg: on ? 'var(--fill)' : 'transparent', bd: on ? 'var(--line)' : 'transparent', fw: on ? 500 : 400, onClick: () => this.goPage(n), onRemove: () => this.removeBm(n), onEdit: () => this.setState({ modal: 'bmstyle', bmEdit: n, bmEditDraft: name }) }; }),
+          bmList: list.map(n => { const on = n === s.page, auto = this.autoBmName(n), name = this.bmName(n); return { key: s.docId + ':' + n, rib, pg: 'p. ' + n, name, sub: name !== auto ? auto : (on ? 'You’re here' : 'Page ' + n), on, bg: on ? 'var(--fill)' : 'transparent', bd: on ? 'var(--line)' : 'transparent', fw: on ? 500 : 400, onClick: () => this.jump(() => this.goPage(n)), onRemove: () => this.removeBm(n), onEdit: () => this.setState({ modal: 'bmstyle', bmEdit: n, bmEditDraft: name }) }; }),
           bmHere: here, bmBtnBg: here ? 'var(--surface)' : 'transparent', bmBtnTitle: here ? 'Bookmarked · edit (Ctrl D removes)' : 'Bookmark page (Ctrl D)',
           onBmBtn: () => here ? this.setState({ bmPop: s.bmPop ? null : s.page, bmPopDraft: this.bmName(s.page) }) : this.toggleBm(s.page),
           bmPopOpen: !!s.bmPop && (s.bms[s.docId] || []).includes(s.bmPop), bmPopTitle: 'Page ' + (s.bmPop || '') + ' bookmarked',
@@ -2193,11 +2305,11 @@ class Component extends DCLogic {
       openSearch: () => this.setState({ searchOpen: true }),
       onSearch: e => { const q = e.target.value; this.setState({ search: { ...s.search, q }, searchOpen: true }); clearTimeout(this.searchT); this.searchT = setTimeout(() => this.runSearch(q), 180); },
       onSearchKey: e => { if (e.key === 'Enter') this.stepSearch(e.shiftKey ? -1 : 1); if (e.key === 'Escape') { this.setState({ searchOpen: false }); e.target.blur(); } },
-      clearSearch: () => this.setState({ search: { q: '', hits: [], idx: 0 }, searchOpen: false }),
+      clearSearch: () => { this.searchOrigin = null; this.setState({ search: { q: '', hits: [], idx: 0 }, searchOpen: false }); },
       searchShort: qOk ? (s.search.hits.length ? `${s.search.idx + 1}/${s.search.hits.length}` : '0') : '',
       searchCount: s.search.hits.length ? `${s.search.idx + 1} of ${s.search.hits.length} matches` : 'No matches',
       searchPrev: () => this.stepSearch(-1), searchNext: () => this.stepSearch(1),
-      searchHits: s.search.hits.map((h, i) => ({ key: h.id, num: pad(h.page), before: h.before, match: h.match, after: h.after, bg: i === s.search.idx ? 'var(--fill)' : 'transparent', onClick: () => { this.setState({ search: { ...s.search, idx: i } }); this.scrollTo(h.page, h.rects[0].y); } })),
+      searchHits: s.search.hits.map((h, i) => ({ key: h.id, num: pad(h.page), before: h.before, match: h.match, after: h.after, bg: i === s.search.idx ? 'var(--fill)' : 'transparent', onClick: () => { this.setState({ search: { ...s.search, idx: i } }); this.jump(() => this.scrollTo(h.page, h.rects[0].y), { search: true }); } })),
       // right
       rightOpen: s.right, toggleRight: () => this.setState({ right: !s.right }), rightBtnBg: s.right ? on : off,
       nbCount: total === 1 ? '1 mark' : `${total} marks`, filterChips, nbGroups, nbEmpty: !nbGroups.length,
