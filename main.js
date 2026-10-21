@@ -52,6 +52,7 @@ function createWindow() {
   win = new BrowserWindow({
     width: st.width, height: st.height, x: st.x, y: st.y,
     minWidth: MIN.width, minHeight: MIN.height,
+    titleBarStyle: 'hidden', titleBarOverlay: { color: nativeTheme.shouldUseDarkColors ? '#1B1B24' : '#E8E8ED', symbolColor: nativeTheme.shouldUseDarkColors ? '#F2F2F7' : '#2B2A55', height: 39 },
     show: false, backgroundColor: nativeTheme.shouldUseDarkColors ? '#111118' : '#F0F0F3', title: 'Study Reader',
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false }
@@ -86,6 +87,8 @@ else {
       if (!file.startsWith(APP_DIR + path.sep)) return new Response('Forbidden', { status: 403 });
       return net.fetch(pathToFileURL(file).toString());
     });
+    // the reader's tab strip doubles as the title bar; keep the native min/max/close buttons in its colours
+    ipcMain.on('title-bar', (_e, c) => { if (win && c && typeof c.color === 'string' && typeof c.symbolColor === 'string' && win.setTitleBarOverlay) win.setTitleBarOverlay({ color: c.color, symbolColor: c.symbolColor, height: 39 }); });
     ipcMain.on('confirm-close', () => { forceClose = true; if (win) win.close(); });
     ipcMain.on('renderer-ready', () => { rendererReady = true; pending.splice(0).forEach(sendFile); });
     createWindow();

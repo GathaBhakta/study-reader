@@ -6,5 +6,6 @@ contextBridge.exposeInMainWorld('studyReader', {
   ready: () => ipcRenderer.send('renderer-ready'),
   // closing the window is a two-step handshake so the reader can ask about unsaved edits first
   onRequestClose: cb => ipcRenderer.on('request-close', () => cb()),
-  confirmClose: () => ipcRenderer.send('confirm-close')
+  confirmClose: () => ipcRenderer.send('confirm-close'),
+  setTitleBar: colors => ipcRenderer.send('title-bar', colors)
 });
