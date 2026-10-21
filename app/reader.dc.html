@@ -56,7 +56,7 @@ textarea::placeholder,input::placeholder{color:#5A5872}
     </div>
   </sc-if>
 
-  <div role="tablist" style="flex:none;height:41px;scrollbar-width:none;display:flex;align-items:stretch;gap:0;padding:0;background:var(--fill);border-bottom:1px solid var(--line);overflow-x:auto;position:relative;z-index:31">
+  <div role="tablist" style="flex:none;height:40px;scrollbar-width:none;display:flex;align-items:stretch;gap:0;padding:0;background:var(--fill);border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;position:relative;z-index:31">
     <sc-for list="{{ tabs }}" as="ft">
       <div role="tab" aria-selected="{{ ft.on }}" onClick="{{ ft.onClick }}" title="{{ ft.name }}.pdf" style="height:40px;min-width:144px;max-width:248px;flex:0 1 auto;display:flex;align-items:center;gap:8px;padding:0 8px 0 16px;border-right:1px solid var(--line);border-bottom:1px solid {{ ft.border }};margin-bottom:-1px;background:{{ ft.bg }};color:{{ ft.color }};cursor:pointer;font-size:12.5px;font-weight:{{ ft.fw }}" style-hover="color:var(--text)">
         <svg width="16" height="16" viewBox="0 0 24 24" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M13 3.5H8.5a3 3 0 00-3 3v11a3 3 0 003 3h7a3 3 0 003-3V9z" fill="currentColor" fill-opacity=".14"></path><path d="M13 3.5V7a2 2 0 002 2h3.5"></path><path d="M9 13h6M9 16.5h4"></path></svg>
