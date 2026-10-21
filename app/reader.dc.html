@@ -987,7 +987,7 @@ class Component extends DCLogic {
     pf: { pw: '', pw2: '', err: '', enc: 'AES-256', print: true, copy: true, annotate: true },
     prot: { on: false, hash: '', enc: 'AES-256', print: true, copy: true, annotate: true },
     locked: false, unlockPw: '', unlockErr: 0, lockMenu: false, toast: '', focusId: null, pdfStatus: '',
-    vw: window.innerWidth, barPadL: 16, barPadR: 16, barCols: 'minmax(0,1fr) auto minmax(0,1fr)', font: prefs.font || 'sans', fontMenu: false, theme: prefs.theme === 'light' || prefthis.isDarkNow(s) ? prefs.theme : 'system', sysDark: !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches), season: prefs.season || 'standard', cv: prefs.cv || 'standard', markers: !!prefs.markers, follow: !!prefs.follow, themeMenu: false,
+    vw: window.innerWidth, barPadL: 16, barPadR: 16, barCols: 'minmax(0,1fr) auto minmax(0,1fr)', font: prefs.font || 'sans', fontMenu: false, theme: prefs.theme === 'light' || prefs.theme === 'dark' ? prefs.theme : 'system', sysDark: !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches), season: prefs.season || 'standard', cv: prefs.cv || 'standard', markers: !!prefs.markers, follow: !!prefs.follow, themeMenu: false,
     nudge: (!prefs.follow && (prefs.season || 'standard') !== seasonNow() && prefs.nudged !== nudgeKey()) ? seasonNow() : null
   };
   stageRef = React.createRef(); scrollRef = React.createRef(); liveRef = React.createRef(); sigCanvasRef = React.createRef(); searchInputRef = React.createRef(); renameRef = React.createRef(); fileRef = React.createRef(); barRef = React.createRef(); clusterRef = React.createRef(); rightRef = React.createRef(); leftColRef = React.createRef();
