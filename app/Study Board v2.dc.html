@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+[data-board-root]{user-select:none;-webkit-user-select:none}
+[data-board-root] [data-editing]{user-select:text;-webkit-user-select:text}
+[data-board-root] *{box-sizing:border-box}
+[data-board-root] a{color:#36549A}
+[data-board-root] a:hover{color:#2B2A55}
+[data-board-root] button{font:inherit;color:inherit}
+</style>
+</helmet>
+<div ref="{{ rootRef }}" tabIndex="-1" data-board-root="1" style="position:absolute;inset:0;overflow:hidden;outline:none;font-family:{{ uiFont }};font-size:13px;color:#2B2A55">
+  <div ref="{{ vpRef }}" onPointerDown="{{ onDown }}" onDoubleClick="{{ onDbl }}" onDragOver="{{ onDragOver }}" onDragLeave="{{ onDragLeave }}" onDrop="{{ onDrop }}" style="position:absolute;inset:0;overflow:hidden;box-shadow:{{ dropRing }};background-color:#FFFFFF;background-image:radial-gradient(#D7D7DF 1px,transparent 1.2px);background-size:{{ grid }};background-position:{{ gridPos }};cursor:{{ cursor }};touch-action:none">
+    <div style="position:absolute;left:0;top:0;transform-origin:0 0;transform:{{ worldT }}">
+      <sc-for list="{{ items }}" as="o">
+        <div data-id="{{ o.id }}" style="position:absolute;left:{{ o.x }}px;top:{{ o.y }}px;width:{{ o.w }}px;height:{{ o.h }}px;background:{{ o.bg }};border:{{ o.bd }};border-radius:{{ o.rad }};box-shadow:{{ o.sh }};outline:{{ o.ol }};outline-offset:3px;transition:box-shadow .18s ease,outline-color .18s ease;z-index:{{ o.zi }};mix-blend-mode:{{ o.blend }}">
+          <sc-if value="{{ o.svg }}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"><path d="{{ o.path }}" style="fill:{{ o.sf }};stroke:{{ o.ss }};stroke-width:1.5;stroke-linejoin:round;vector-effect:non-scaling-stroke"></path></svg></sc-if>
+          <sc-if value="{{ o.inkOn }}"><svg viewBox="{{ o.inkVB }}" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;"><path d="{{ o.inkD }}" style="fill:none;stroke:{{ o.inkC }};stroke-width:{{ o.inkW }};stroke-opacity:{{ o.inkO }};stroke-linecap:round;stroke-linejoin:round"></path></svg></sc-if>
+          <sc-if value="{{ o.isCard }}"><div style="position:absolute;inset:0;display:flex;flex-direction:column;border-radius:12px;overflow:hidden;pointer-events:none">
+            <sc-if value="{{ o.hasHead }}"><div style="height:30px;flex:none;display:flex;align-items:center;gap:8px;padding:0 8px 0 12px"><span style="width:8px;height:8px;border-radius:50%;flex:none;background:{{ o.cDot }}"></span><span style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#5A5872;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ o.cLabel }}</span><sc-if value="{{ o.hasCPage }}"><span title="Open this page in the reader" onPointerDown="{{ stopDown }}" onClick="{{ o.jump }}" style="pointer-events:auto;cursor:pointer;flex:none;font-family:'DM Mono',monospace;font-size:10.5px;height:20px;padding:0 6px;border-radius:6px;border:1px solid #E2E2E8;background:#FFFFFF;display:inline-flex;align-items:center" style-hover="border-color:#9EA1B0">p. {{ o.cPage }}</span></sc-if></div></sc-if>
+            <sc-if value="{{ o.isQuote }}"><div style="padding:0 14px 12px;font-family:Lora,serif;font-style:italic;font-size:13.5px;line-height:19.5px;color:#2B2A55">“{{ o.quote }}”</div></sc-if>
+            <sc-if value="{{ o.isPg }}"><div style="margin:0 10px 10px;height:{{ o.pgH }}px;position:relative;background:#FFFFFF;border:1px solid #E2E2E8;border-radius:4px;overflow:hidden">
+              <sc-if value="{{ o.pgImg }}"><img src="{{ o.src }}" alt="" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top"></sc-if>
+              <sc-if value="{{ o.pgNo }}"><div style="position:absolute;inset:0;display:grid;place-items:center;font-family:'DM Mono',monospace;font-size:11px;color:#9EA1B0">Page {{ o.cPage }}</div></sc-if>
+              <sc-for list="{{ o.hls }}" as="hl"><div style="position:absolute;left:{{ hl.l }}px;top:{{ hl.t }}px;width:{{ hl.w }}px;height:{{ hl.h }}px;background:{{ hl.c }};mix-blend-mode:multiply"></div></sc-for>
+            </div></sc-if>
+            <sc-if value="{{ o.isSnip }}"><div style="margin:0 8px 8px;height:{{ o.snipH }}px;border-radius:6px;overflow:hidden;position:relative;background:#FFFFFF;border:1px solid #E2E2E8"><div ref="{{ o.snipRef }}" style="position:absolute;left:0;top:0;width:{{ o.snipW }}px;transform:translate({{ o.snipTx }}px,{{ o.snipTy }}px) scale({{ o.snipSc }});transform-origin:0 0"></div></div></sc-if>
+            <sc-if value="{{ o.isImg }}"><img src="{{ o.src }}" alt="Snip" draggable="false" style="display:block;width:100%;height:{{ o.imgH }}px;object-fit:contain;image-rendering:auto"></sc-if>
+          </div></sc-if>
+          <sc-if value="{{ o.noteChip }}"><div title="Synced with your note in the reader. Colour follows its tag." style="position:absolute;left:0;right:0;top:0;height:32px;display:flex;align-items:center;gap:6px;padding:0 6px 0 10px;z-index:1"><i class="ph ph-notebook" style="font-size:14px;color:{{ o.nDeep }};flex:none"></i><span style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#2B2A55;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ o.nTag }}</span><span title="Open this page in the reader" onPointerDown="{{ stopDown }}" onClick="{{ o.jump }}" style="cursor:pointer;flex:none;font-size:10.5px;height:20px;padding:0 6px;border-radius:5px;display:inline-flex;align-items:center;color:#3E3B5E" style-hover="background:rgba(255,255,255,.6)">p. {{ o.cPage }}</span></div></sc-if>
+          <div style="position:absolute;inset:{{ o.inset }};display:flex;align-items:{{ o.ai }};justify-content:{{ o.jc }};padding:{{ o.pad }}">
+            <sc-if value="{{ o.editing }}"><div data-editing="{{ o.id }}" ref="{{ editRef }}" contentEditable="plaintext-only" onInput="{{ onEditInput }}" onBlur="{{ onEditBlur }}" onKeyDown="{{ onEditKey }}" style="outline:none;min-width:6px;max-width:100%;cursor:text;font-family:{{ o.ff }};font-size:{{ o.fs }}px;font-weight:{{ o.fw }};line-height:{{ o.lh }}px;color:{{ o.col }};text-decoration:{{ o.deco }};text-align:{{ o.ta }};white-space:{{ o.ws }};overflow-wrap:anywhere;caret-color:#4F6BD8"></div></sc-if>
+            <sc-if value="{{ o.notEditing }}"><div title="{{ o.link }}" style="max-width:100%;font-family:{{ o.ff }};font-size:{{ o.fs }}px;font-weight:{{ o.fw }};line-height:{{ o.lh }}px;color:{{ o.col }};text-decoration:{{ o.deco }};text-align:{{ o.ta }};white-space:{{ o.ws }};overflow-wrap:anywhere">{{ o.display }}</div></sc-if>
+          </div>
+          <sc-if value="{{ o.rz }}"><sc-for list="{{ o.handles }}" as="h"><div data-resize="{{ o.id }}" data-edge="{{ h.e }}" style="position:absolute;left:{{ h.l }};top:{{ h.t }};width:{{ h.w }};height:{{ h.h }};margin:{{ h.m }};background:{{ h.bg }};border:{{ h.bd }};border-radius:3px;cursor:{{ h.cur }};z-index:2"></div></sc-for></sc-if>
+          <sc-if value="{{ o.ports }}">
+            <sc-for list="{{ o.portList }}" as="p"><div data-port="{{ o.id }}" data-dir="{{ p.dir }}" data-plus="{{ p.plusAttr }}" title="{{ p.t }}" onPointerEnter="{{ p.enter }}" onPointerLeave="{{ leavePort }}" style="position:absolute;left:{{ p.l }};top:{{ p.tp }};width:30px;height:30px;margin:-15px 0 0 -15px;display:grid;place-items:center;cursor:{{ p.cur }};z-index:2">
+              <div style="width:{{ p.sz }}px;height:{{ p.sz }}px;border-radius:50%;background:{{ p.bg }};border:2px solid #fff;box-shadow:{{ p.sh }};display:grid;place-items:center;color:#fff;pointer-events:none;transition:width .12s,height .12s,background .12s"><i class="{{ p.ic }}" style="font-size:13px;opacity:{{ p.icO }}"></i></div>
+            </div></sc-for>
+          </sc-if>
+        </div>
+      </sc-for>
+      <svg width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:2">
+        <sc-for list="{{ lines }}" as="l">
+          <path d="{{ l.d }}" style="fill:none;stroke:{{ l.halo }};stroke-width:7;stroke-linecap:round;stroke-linejoin:round"></path>
+          <path d="{{ l.d }}" style="fill:none;stroke:{{ l.c }};stroke-width:1.5;stroke-dasharray:{{ l.dash }};stroke-linecap:round;stroke-linejoin:round"></path>
+          <path d="{{ l.ah }}" style="fill:{{ l.c }};stroke:none"></path>
+          <path data-line="{{ l.key }}" d="{{ l.d }}" style="fill:none;stroke:transparent;stroke-width:14;pointer-events:stroke;cursor:pointer"></path>
+        </sc-for>
+        <sc-if value="{{ cprev }}"><path d="{{ cprevD }}" style="fill:none;stroke:#4F6BD8;stroke-width:1.5;stroke-dasharray:5 4"></path></sc-if>
+      </svg>
+      <sc-if value="{{ inkLive }}"><svg width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:4;mix-blend-mode:{{ inkLiveBlend }}"><path d="{{ inkLiveD }}" style="fill:none;stroke:{{ inkLiveC }};stroke-width:{{ inkLiveW }};stroke-opacity:{{ inkLiveO }};stroke-linecap:round;stroke-linejoin:round"></path></svg></sc-if>
+      <sc-if value="{{ ghostOn }}"><div style="position:absolute;left:{{ ghost.x }}px;top:{{ ghost.y }}px;width:{{ ghost.w }}px;height:{{ ghost.h }}px;border:1.5px dashed #4F6BD8;border-radius:{{ ghost.r }};background:rgba(79,107,216,.07);pointer-events:none;z-index:2"></div></sc-if>
+      <sc-if value="{{ snapRing }}"><div style="position:absolute;left:{{ snapG.x }}px;top:{{ snapG.y }}px;width:{{ snapG.w }}px;height:{{ snapG.h }}px;border:1.5px solid #4F6BD8;border-radius:10px;background:rgba(79,107,216,.06);pointer-events:none;z-index:4"></div></sc-if>
+      <sc-for list="{{ snaps }}" as="p"><div style="position:absolute;left:{{ p.x }}px;top:{{ p.y }}px;width:{{ p.sz }}px;height:{{ p.sz }}px;transform:translate(-50%,-50%);border-radius:50%;background:{{ p.bg }};border:1.5px solid {{ p.bd }};box-shadow:0 0 0 1px rgba(79,107,216,.25);pointer-events:none;z-index:5"></div></sc-for>
+      <sc-for list="{{ labels }}" as="lb"><div data-line="{{ lb.key }}" style="position:absolute;left:{{ lb.x }}px;top:{{ lb.y }}px;transform:translate(-50%,-50%);z-index:4;padding:3px 8px;background:#FFFFFF;border-radius:6px;font-size:12px;line-height:16px;color:{{ lb.c }};white-space:nowrap;cursor:pointer;box-shadow:0 0 0 1px {{ lb.ring }}">{{ lb.text }}</div></sc-for>
+      <sc-if value="{{ labelEditing }}"><input data-editing="label" ref="{{ labelRef }}" value="{{ labelText }}" onChange="{{ onLabelChange }}" onKeyDown="{{ onLabelKey }}" onBlur="{{ commitLabel }}" placeholder="Label" style="position:absolute;left:{{ labelX }}px;top:{{ labelY }}px;transform:translate(-50%,-50%);z-index:5;width:{{ labelW }}px;height:24px;padding:0 8px;border:1.5px solid #4F6BD8;border-radius:6px;background:#fff;font:12px 'DM Sans',sans-serif;color:#2B2A55;outline:none;text-align:center"></sc-if>
+      <sc-if value="{{ endsOn }}">
+        <div data-end="from" title="Drag to reconnect" style="position:absolute;left:{{ endA.x }}px;top:{{ endA.y }}px;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;border:2px solid #4F6BD8;cursor:grab;z-index:6"></div>
+        <div data-end="to" title="Drag to reconnect" style="position:absolute;left:{{ endB.x }}px;top:{{ endB.y }}px;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;border:2px solid #4F6BD8;cursor:grab;z-index:6"></div>
+      </sc-if>
+    </div>
+    <sc-if value="{{ marq }}"><div style="position:absolute;left:{{ mq.x }}px;top:{{ mq.y }}px;width:{{ mq.w }}px;height:{{ mq.h }}px;background:rgba(79,107,216,.08);border:1px solid #4F6BD8;pointer-events:none"></div></sc-if>
+    <sc-if value="{{ secBadgeOn }}"><div style="position:absolute;left:{{ secBadgeX }}px;top:{{ secBadgeY }}px;transform:translate(-100%,0);padding:3px 9px;border-radius:7px;background:#4F6BD8;color:#fff;font-size:11.5px;line-height:16px;white-space:nowrap;pointer-events:none;z-index:7;box-shadow:0 2px 8px rgba(43,42,85,.2)">{{ secBadgeText }}</div></sc-if>
+    <sc-if value="{{ secToastOn }}"><div role="status" style="position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;background:#2B2A55;color:#fff;font-size:12.5px;z-index:20;pointer-events:none;box-shadow:0 6px 20px rgba(43,42,85,.25);max-width:calc(100% - 24px)"><i class="ph ph-check-circle" style="font-size:16px;flex:none"></i><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ secToast }}</span></div></sc-if>
+  </div>
+
+  <sc-if value="{{ standalone }}">
+  <div style="position:absolute;left:16px;top:16px;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 16px;border-radius:14px;background:#FFFFFF;box-shadow:0 1px 2px rgba(43,42,85,.08),0 6px 20px rgba(43,42,85,.1)">
+    <div style="display:flex;flex-direction:column;gap:2px">
+      <div style="font-family:{{ dispFont }};font-size:16px;font-weight:500">Board playground</div>
+      <div style="font-size:11.5px;color:#5A5872">Saved in this browser only. Tab and Enter grow a mind map.</div>
+    </div>
+    <button onClick="{{ reset }}" title="Restore the sample board" style="height:32px;padding:0 12px;border-radius:9px;border:1px solid #D6D6DE;background:#fff;cursor:pointer;font-size:12.5px" style-hover="background:#F0F0F3">Reset</button>
+  </div>  </sc-if>
+
+
+  <sc-if value="{{ emptyOn }}"><div style="position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;text-align:center;max-width:320px"><i class="ph ph-squares-four" style="font-size:28px;color:#9EA1B0"></i><div style="font-family:{{ dispFont }};font-size:16px">An empty board</div><div style="font-size:12.5px;color:#5A5872;text-wrap:pretty">Drag in page thumbnails, highlights and snips from the reader, or pick a tool below.</div></div></sc-if>
+  <sc-if value="{{ drawer }}">
+    <div style="position:absolute;right:12px;top:60px;bottom:72px;width:272px;display:flex;flex-direction:column;border-radius:14px;background:#FFFFFF;box-shadow:0 1px 2px rgba(43,42,85,.08),0 10px 30px rgba(43,42,85,.14);z-index:16;overflow:hidden">
+      <div style="height:44px;flex:none;display:flex;align-items:center;gap:8px;padding:0 8px 0 14px;border-bottom:1px solid #EEEEF2"><span style="font-family:{{ dispFont }};font-size:15px;flex:1">Your notes</span><span style="font-family:'DM Mono',monospace;font-size:11px;color:#5A5872">{{ notesCount }}</span><button onClick="{{ closeDrawer }}" title="Close · N" style="width:30px;height:30px;border:0;border-radius:8px;background:transparent;cursor:pointer;display:grid;place-items:center" style-hover="background:#F0F0F3"><i class="ph ph-x" style="font-size:15px"></i></button></div>
+      <div style="flex:1;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px">
+        <sc-for list="{{ notesList }}" as="n">
+          <div draggable="true" onDragStart="{{ n.onDrag }}" style="display:flex;flex-direction:column;gap:6px;padding:8px 10px 10px;border-radius:4px;background:{{ n.fill }};border:1px solid {{ n.deep }};cursor:grab">
+            <div style="display:flex;align-items:center;gap:6px"><i class="ph ph-notebook" style="font-size:13px;color:{{ n.deep }}"></i><span style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#2B2A55">{{ n.catName }}</span></div>
+            <div style="font-size:12.5px;line-height:1.4;color:#2B2A55;text-wrap:pretty;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden">{{ n.text }}</div>
+            <div style="display:flex;align-items:center;gap:8px"><span style="font-size:10.5px;color:#3E3B5E;flex:1">p. {{ n.page }}</span><button onClick="{{ n.onAdd }}" style="height:24px;padding:0 9px;border-radius:6px;border:1px solid {{ n.deep }};background:{{ n.btnBg }};color:#2B2A55;cursor:pointer;font-size:11.5px">{{ n.btn }}</button></div>
+          </div>
+        </sc-for>
+        <sc-if value="{{ notesEmpty }}"><div style="padding:20px 10px;font-size:12.5px;color:#5A5872;text-align:center;text-wrap:pretty">Notes you write in the reader show up here. Drag one onto the board to keep it synced.</div></sc-if>
+      </div>
+    </div>
+  </sc-if>
+  <div style="position:absolute;right:16px;top:16px;display:{{ ownUndo }};gap:2px;padding:4px;border-radius:12px;background:#FFFFFF;box-shadow:0 1px 2px rgba(43,42,85,.08),0 6px 20px rgba(43,42,85,.1)">
+    <button onClick="{{ undo }}" title="Undo · ⌘Z" style="width:36px;height:34px;border:0;border-radius:9px;background:transparent;cursor:pointer;display:grid;place-items:center;opacity:{{ undoO }}" style-hover="background:#F0F0F3"><i class="ph ph-arrow-u-up-left" style="font-size:18px"></i></button>
+    <button onClick="{{ redo }}" title="Redo · ⇧⌘Z" style="width:36px;height:34px;border:0;border-radius:9px;background:transparent;cursor:pointer;display:grid;place-items:center;opacity:{{ redoO }}" style-hover="background:#F0F0F3"><i class="ph ph-arrow-u-up-right" style="font-size:18px"></i></button>
+  </div>
+
+  <div style="position:absolute;right:16px;bottom:20px;display:flex;align-items:center;gap:2px;padding:4px;border-radius:12px;background:#FFFFFF;box-shadow:0 1px 2px rgba(43,42,85,.08),0 6px 20px rgba(43,42,85,.1)">
+    <button onClick="{{ zoomOut }}" title="Zoom out" style="width:32px;height:32px;border:0;border-radius:8px;background:transparent;cursor:pointer;display:grid;place-items:center" style-hover="background:#F0F0F3"><i class="ph ph-minus" style="font-size:15px"></i></button>
+    <div style="width:48px;text-align:center;font-family:'DM Mono',monospace;font-size:11.5px">{{ zoomPct }}</div>
+    <button onClick="{{ zoomIn }}" title="Zoom in" style="width:32px;height:32px;border:0;border-radius:8px;background:transparent;cursor:pointer;display:grid;place-items:center" style-hover="background:#F0F0F3"><i class="ph ph-plus" style="font-size:15px"></i></button>
+    <button onClick="{{ fit }}" title="Fit board" style="width:32px;height:32px;border:0;border-radius:8px;background:transparent;cursor:pointer;display:grid;place-items:center" style-hover="background:#F0F0F3"><i class="ph ph-corners-out" style="font-size:16px"></i></button>
+  </div>
+
+  <sc-if value="{{ tbOn }}">
+    <div onMouseDown="{{ keepFocus }}" style="position:absolute;left:{{ tbX }}px;top:{{ tbY }}px;transform:translateX(-50%);display:flex;align-items:center;gap:3px;padding:5px 6px;border-radius:12px;background:#FFFFFF;box-shadow:0 1px 2px rgba(43,42,85,.1),0 8px 24px rgba(43,42,85,.16);z-index:20;white-space:nowrap">
+      <sc-if value="{{ isShapeSel }}">
+        <div style="position:relative">
+          <button onClick="{{ m.shape }}" title="Change shape" style="height:30px;padding:0 6px;border:0;border-radius:8px;background:{{ mb.shape }};cursor:pointer;display:flex;align-items:center;gap:4px"><i class="{{ cur.shapeIc }}" style="font-size:18px"></i><i class="ph ph-caret-down" style="font-size:11px;color:#5A5872"></i></button>
+          <sc-if value="{{ open.shape }}"><div style="position:absolute;left:0;top:38px;display:grid;grid-template-columns:repeat(4,34px);gap:2px;padding:5px;border-radius:12px;background:#fff;box-shadow:0 1px 2px rgba(43,42,85,.1),0 12px 30px rgba(43,42,85,.16)">
+            <sc-for list="{{ swapOpts }}" as="c"><button onClick="{{ c.go }}" title="{{ c.t }}" style="width:34px;height:32px;border:0;border-radius:8px;background:{{ c.bg }};cursor:pointer;display:grid;place-items:center" style-hover="background:#F0F0F3"><i class="{{ c.ic }}" style="font-size:19px"></i></button></sc-for>
+          </div></sc-if>
+        </div>
+        <div style="width:1px;height:22px;background:#E2E2E8"></div>
+      </sc-if>
+      <sc-if value="{{ showTextCtl }}">
+        <div style="position:relative">
+          <button onClick="{{ m.color }}" title="Text color" style="height:30px;padding:0 6px;border:0;border-radius:8px;background:{{ mb.color }};cursor:pointer;display:flex;align-items:center;gap:4px"><span style="width:18px;height:18px;border-radius:50%;background:{{ cur.color }}"></span><i class="ph ph-caret-down" style="font-size:11px;color:#5A5872"></i></button>
+          <sc-if value="{{ open.color }}"><div style="position:absolute;left:0;top:38px;display:grid;grid-template-columns:repeat(6,22px);gap:8px;padding:10px;border-radius:12px;background:#fff;box-shadow:0 1px 2px rgba(43,42,85,.1),0 12px 30px rgba(43,42,85,.16)">
+            <sc-for list="{{ colorOpts }}" as="c"><button onClick="{{ c.go }}" style="width:22px;height:22px;border:0;border-radius:50%;background:{{ c.c }};cursor:pointer;box-shadow:{{ c.ring }}"></button></sc-for>
+          </div></sc-if>
+        </div>
+      </sc-if>
+      <div style="position:relative">
+        <button onClick="{{ m.fill }}" title="Fill" style="height:30px;padding:0 6px;border:0;border-radius:8px;background:{{ mb.fill }};cursor:pointer;display:flex;align-items:center;gap:4px"><span style="width:18px;height:18px;border-radius:5px;background:{{ cur.fillBg }};border:{{ cur.fillBd }}"></span><i class="ph ph-caret-down" style="font-size:11px;color:#5A5872"></i></button>
+        <sc-if value="{{ open.fill }}"><div style="position:absolute;left:0;top:38px;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;background:#fff;box-shadow:0 1px 2px rgba(43,42,85,.1),0 12px 30px rgba(43,42,85,.16)">
+          <div style="font-size:11px;color:#5A5872">{{ fillHint }}</div>
+          <div style="display:flex;gap:8px">
+            <sc-for list="{{ fillOpts }}" as="c"><button onClick="{{ c.go }}" title="{{ c.t }}" style="width:22px;height:22px;border-radius:6px;border:{{ c.bd }};background:{{ c.bg }};cursor:pointer;box-shadow:{{ c.ring }}"></button></sc-for>
+          </div>
+        </div></sc-if>
+      </div>
+      <sc-if value="{{ showTextCtl }}">
+        <div style="width:1px;height:22px;background:#E2E2E8"></div>
+        <div style="position:relative">
+          <button onClick="{{ m.font }}" title="Font" style="height:30px;padding:0 8px;border:0;border-radius:8px;background:{{ mb.font }};cursor:pointer;display:flex;align-items:center;gap:5px"><span style="font-size:15px;font-family:{{ cur.ff }}">Aa</span><i class="ph ph-caret-down" style="font-size:11px;color:#5A5872"></i></button>
+          <sc-if value="{{ open.font }}"><div style="position:absolute;left:0;top:38px;width:176px;display:flex;flex-direction:column;gap:2px;padding:6px;border-radius:12px;background:#fff;box-shadow:0 1px 2px rgba(43,42,85,.1),0 12px 30px rgba(43,42,85,.16)">
+            <sc-for list="{{ fontOpts }}" as="f"><button onClick="{{ f.go }}" style="height:34px;padding:0 10px;border:0;border-radius:8px;background:{{ f.bg }};cursor:pointer;display:flex;align-items:center;gap:8px;text-align:left" style-hover="background:#F0F0F3"><i class="ph ph-check" style="font-size:14px;opacity:{{ f.chk }}"></i><span style="font-family:{{ f.ff }};font-size:{{ f.fs }}px">{{ f.label }}</span></button></sc-for>
+          </div></sc-if>
+        </div>
+        <div style="position:relative">
+          <button onClick="{{ m.size }}" title="Size" style="height:30px;width:112px;padding:0 8px;border:0;border-radius:8px;background:{{ mb.size }};cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:12.5px">{{ cur.sizeName }}<i class="ph ph-caret-down" style="font-size:11px;color:#5A5872"></i></button>
+          <sc-if value="{{ open.size }}"><div style="position:absolute;left:0;top:38px;width:150px;display:flex;flex-direction:column;gap:2px;padding:6px;border-radius:12px;background:#fff;box-shadow:0 1px 2px rgba(43,42,85,.1),0 12px 30px rgba(43,42,85,.16)">
+            <sc-for list="{{ sizeOpts }}" as="f"><button onClick="{{ f.go }}" style="height:32px;padding:0 10px;border:0;border-radius:8px;background:{{ f.bg }};cursor:pointer;display:flex;align-items:center;gap:8px;font-size:12.5px" style-hover="background:#F0F0F3"><i class="ph ph-check" style="font-size:14px;opacity:{{ f.chk }}"></i>{{ f.label }}</button></sc-for>
+          </div></sc-if>
+        </div>
+        <div style="width:1px;height:22px;background:#E2E2E8"></div>
+        <button onClick="{{ toggleBold }}" title="Bold" style="width:32px;height:30px;border:0;border-radius:8px;background:{{ mb.bold }};cursor:pointer;display:grid;place-items:center" style-hover="background:#F0F0F3"><i class="ph ph-text-b" style="font-size:18px"></i></button>
+        <button onClick="{{ toggleStrike }}" title="Strikethrough" style="width:32px;height:30px;border:0;border-radius:8px;background:{{ mb.strike }};cursor:pointer;display:grid;place-items:center" style-hover="background:#F0F0F3"><i class="ph ph-text-strikethrough" style="font-size:18px"></i></button>
+        <button onClick="{{ setLink }}" title="Link" style="width:32px;height:30px;border:0;border-radius:8px;background:{{ mb.link }};cursor:pointer;display:grid;place-items:center" style-hover="background:#F0F0F3"><i class="ph ph-link" style="font-size:18px"></i></button>
+        <button onClick="{{ toggleList }}" title="Bulleted list" style="width:32px;height:30px;border:0;border-radius:8px;background:{{ mb.list }};cursor:pointer;display:grid;place-items:center" style-hover="background:#F0F0F3"><i class="ph ph-list-bullets" style="font-size:18px"></i></button>
+        <div style="width:1px;height:22px;background:#E2E2E8"></div>
+        <div style="position:relative">
+          <button onClick="{{ m.align }}" title="Align" style="height:30px;padding:0 6px;border:0;border-radius:8px;background:{{ mb.align }};cursor:pointer;display:flex;align-items:center;gap:3px"><i class="{{ cur.alignIc }}" style="font-size:18px"></i><i class="ph ph-caret-down" style="font-size:11px;color:#5A5872"></i></button>
+          <sc-if value="{{ open.align }}"><div style="position:absolute;right:0;top:38px;display:flex;gap:2px;padding:5px;border-radius:12px;background:#fff;box-shadow:0 1px 2px rgba(43,42,85,.1),0 12px 30px rgba(43,42,85,.16)">
+            <sc-for list="{{ alignOpts }}" as="f"><button onClick="{{ f.go }}" style="width:32px;height:30px;border:0;border-radius:8px;background:{{ f.bg }};cursor:pointer;display:grid;place-items:center" style-hover="background:#F0F0F3"><i class="{{ f.ic }}" style="font-size:18px"></i></button></sc-for>
+          </div></sc-if>
+        </div>
+        <sc-if value="{{ isTopicSel }}"><button onClick="{{ applyBranch }}" title="Apply this style to the whole branch" style="width:32px;height:30px;border:0;border-radius:8px;background:transparent;cursor:pointer;display:grid;place-items:center" style-hover="background:#F0F0F3"><i class="ph ph-tree-structure" style="font-size:18px"></i></button></sc-if>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ lbOn }}">
+    <div style="position:absolute;left:{{ lbX }}px;top:{{ lbY }}px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:5px 6px;border-radius:12px;background:#FFFFFF;box-shadow:0 1px 2px rgba(43,42,85,.1),0 8px 24px rgba(43,42,85,.16);z-index:20;white-space:nowrap">
+      <div style="display:flex;gap:1px;padding:2px;border-radius:8px;background:#F0F0F3">
+        <sc-for list="{{ kindOpts }}" as="k"><button onClick="{{ k.go }}" title="{{ k.t }}" style="width:32px;height:28px;border:0;border-radius:6px;background:{{ k.bg }};box-shadow:{{ k.sh }};cursor:pointer;display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round"><path d="{{ k.d }}"></path></svg></button></sc-for>
+      </div>
+      <div style="display:flex;gap:1px;padding:2px;border-radius:8px;background:#F0F0F3">
+        <sc-for list="{{ styleOpts }}" as="k"><button onClick="{{ k.go }}" title="{{ k.t }}" style="width:32px;height:28px;border:0;border-radius:6px;background:{{ k.bg }};box-shadow:{{ k.sh }};cursor:pointer;display:grid;place-items:center"><span style="width:18px;border-top:{{ k.bt }}"></span></button></sc-for>
+      </div>
+      <div style="display:flex;gap:5px;padding:0 4px">
+        <sc-for list="{{ lineColorOpts }}" as="c"><button onClick="{{ c.go }}" style="width:18px;height:18px;border:0;border-radius:50%;background:{{ c.c }};cursor:pointer;box-shadow:{{ c.ring }}"></button></sc-for>
+      </div>
+      <sc-if value="{{ isConnSel }}">
+        <div style="width:1px;height:22px;background:#E2E2E8"></div>
+        <button onClick="{{ addLabel }}" title="Label · or double-click the line" style="width:32px;height:30px;border:0;border-radius:8px;background:transparent;cursor:pointer;display:grid;place-items:center" style-hover="background:#F0F0F3"><i class="ph ph-text-t" style="font-size:18px"></i></button>
+        <button onClick="{{ toggleArrow }}" title="Arrowhead" style="width:32px;height:30px;border:0;border-radius:8px;background:{{ arrowBg }};cursor:pointer;display:grid;place-items:center" style-hover="background:#F0F0F3"><i class="ph ph-arrow-right" style="font-size:18px"></i></button>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ showStickyOpts }}">
+    <div style="position:absolute;left:50%;bottom:{{ optB }}px;transform:translateX(-50%);display:flex;gap:8px;padding:8px 10px;border-radius:14px;background:#fff;box-shadow:0 1px 2px rgba(43,42,85,.08),0 8px 24px rgba(43,42,85,.12);z-index:15">
+      <sc-for list="{{ stickyOpts }}" as="c"><button onClick="{{ c.go }}" style="width:24px;height:24px;border:0;border-radius:5px;background:{{ c.bg }};cursor:pointer;box-shadow:{{ c.ring }}"></button></sc-for>
+    </div>
+  </sc-if>
+  <sc-if value="{{ showInkOpts }}">
+    <div style="position:absolute;left:50%;bottom:{{ optB }}px;transform:translateX(-50%);display:flex;gap:8px;padding:8px 10px;border-radius:14px;background:#fff;box-shadow:0 1px 2px rgba(43,42,85,.08),0 8px 24px rgba(43,42,85,.12);z-index:15">
+      <sc-for list="{{ inkOpts }}" as="c"><button onClick="{{ c.go }}" style="width:24px;height:24px;border:0;border-radius:50%;background:{{ c.bg }};cursor:pointer;box-shadow:{{ c.ring }}"></button></sc-for>
+    </div>
+  </sc-if>
+  <sc-if value="{{ showShapeOpts }}">
+    <div style="position:absolute;left:50%;bottom:{{ optB }}px;transform:translateX(-50%);display:flex;gap:2px;padding:5px;border-radius:14px;background:#fff;box-shadow:0 1px 2px rgba(43,42,85,.08),0 8px 24px rgba(43,42,85,.12);z-index:15">
+      <sc-for list="{{ shapeOpts }}" as="c"><button onClick="{{ c.go }}" title="{{ c.t }}" style="width:36px;height:36px;border:0;border-radius:9px;background:{{ c.bg }};cursor:pointer;display:grid;place-items:center" style-hover="background:#F0F0F3"><i class="{{ c.ic }}" style="font-size:20px"></i></button></sc-for>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ ownTray }}">
+  <div style="position:absolute;left:50%;bottom:20px;transform:translateX(-50%);height:64px;display:flex;align-items:center;padding:0 8px;border-radius:20px;background:#FFFFFF;overflow:hidden;box-shadow:0 1px 2px rgba(43,42,85,.08),0 10px 30px rgba(43,42,85,.14);z-index:15">
+    <button onClick="{{ tg.select }}" title="Select · V" style="width:44px;height:44px;border:0;border-radius:12px;background:{{ tb.select }};cursor:pointer;display:grid;place-items:center" style-hover="background:#F0F0F3"><i class="ph ph-cursor" style="font-size:22px"></i></button>
+    <button onClick="{{ tg.hand }}" title="Hand · H, or hold Space" style="width:44px;height:44px;border:0;border-radius:12px;background:{{ tb.hand }};cursor:pointer;display:grid;place-items:center" style-hover="background:#F0F0F3"><i class="ph ph-hand" style="font-size:22px"></i></button>
+    <div style="width:1px;height:36px;margin:0 6px;background:#E2E2E8"></div>
+    <button onClick="{{ tg.pen }}" title="Marker · P" style="position:relative;width:44px;height:44px;border:0;border-radius:12px;background:{{ tb.pen }};cursor:pointer;display:grid;place-items:center" style-hover="background:#F0F0F3"><i class="ph ph-pen-nib" style="font-size:22px"></i><span style="position:absolute;left:14px;right:14px;bottom:6px;height:3px;border-radius:2px;background:{{ penNow }}"></span></button>
+    <button onClick="{{ tg.highlighter }}" title="Highlighter · I" style="position:relative;width:44px;height:44px;border:0;border-radius:12px;background:{{ tb.highlighter }};cursor:pointer;display:grid;place-items:center" style-hover="background:#F0F0F3"><i class="ph ph-highlighter" style="font-size:22px"></i><span style="position:absolute;left:14px;right:14px;bottom:6px;height:3px;border-radius:2px;background:{{ hlTip }}"></span></button>
+    <button onClick="{{ tg.eraser }}" title="Eraser · E — drag over ink to remove it" style="position:relative;width:44px;height:44px;border:0;border-radius:12px;background:{{ tb.eraser }};cursor:pointer;display:grid;place-items:center" style-hover="background:#F0F0F3"><i class="ph ph-eraser" style="font-size:22px"></i></button>
+    <button onClick="{{ tg.sticky }}" title="Sticky · K" style="position:relative;width:44px;height:44px;border:0;border-radius:12px;background:{{ tb.sticky }};cursor:pointer;display:grid;place-items:center" style-hover="background:#F0F0F3"><i class="ph ph-note-blank" style="font-size:22px"></i><span style="position:absolute;left:14px;right:14px;bottom:6px;height:3px;border-radius:2px;background:{{ stickyNow }}"></span></button>
+    <button onClick="{{ tg.shape }}" title="Shapes · R" style="width:44px;height:44px;border:0;border-radius:12px;background:{{ tb.shape }};cursor:pointer;display:grid;place-items:center" style-hover="background:#F0F0F3"><i class="ph ph-shapes" style="font-size:22px"></i></button>
+    <button onClick="{{ tg.text }}" title="Text · T" style="width:44px;height:44px;border:0;border-radius:12px;background:{{ tb.text }};cursor:pointer;display:grid;place-items:center" style-hover="background:#F0F0F3"><i class="ph ph-text-t" style="font-size:22px"></i></button>
+    <div style="width:1px;height:36px;margin:0 6px;background:#E2E2E8"></div>
+    <button onClick="{{ tg.section }}" title="Section · S" style="width:44px;height:44px;border:0;border-radius:12px;background:{{ tb.section }};cursor:pointer;display:grid;place-items:center" style-hover="background:#F0F0F3"><i class="ph ph-frame-corners" style="font-size:22px"></i></button>
+    <button onClick="{{ tg.mindmap }}" title="Mind map · M" style="width:44px;height:44px;border:0;border-radius:12px;background:{{ tb.mindmap }};cursor:pointer;display:grid;place-items:center" style-hover="background:#F0F0F3"><i class="ph ph-tree-structure" style="font-size:22px"></i></button>
+  </div>  </sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const KEY = 'boardPlayground.v1';
+const MIME = ['application/x-sr-page', 'application/x-sr-excerpt', 'application/x-sr-snip', 'application/x-sr-note', 'Files'];
+const SIZES = { S: 14, M: 16, L: 22, XL: 32 }, SIZE_NAMES = { S: 'Small', M: 'Medium', L: 'Large', XL: 'Extra large' };
+const FONTS = { simple: "'DM Sans', sans-serif", bookish: 'Lora, serif', technical: "'DM Mono', monospace", scribbled: 'Caveat, cursive' };
+const FONT_NAMES = { simple: 'Simple', bookish: 'Bookish', technical: 'Technical', scribbled: 'Scribbled' };
+// READ-mode palette (Study Reader v7 PAL): markers use .deep, highlighters use .fill
+const READ_PAL = [['#F6CDE0', '#B4447F'], ['#F2E3B8', '#A08A3E'], ['#CDD5EC', '#5E6E96'], ['#D3DFC6', '#5F7A52'], ['#DCD6EA', '#8B7DA8'], ['#C6E3E0', '#3E8A84'], ['#F5D5BC', '#B86A35'], ['#F4CFC8', '#B55A4A'], ['#E2E3BF', '#87893C'], ['#DADDE3', '#6B7280']];
+const MARKERS = ['#2B2A55', ...READ_PAL.map(p => p[1])];
+const HLS = READ_PAL.map(p => p[0]);
+const HL_TIP = Object.fromEntries(READ_PAL);
+const inkD = p => { if (!p.length) return ''; if (p.length < 3) return 'M' + p.map(q => q[0] + ' ' + q[1]).join('L') + (p.length === 1 ? 'l0.1 0' : ''); let d = 'M' + p[0][0] + ' ' + p[0][1]; for (let i = 1; i < p.length - 1; i++) { const mx = (p[i][0] + p[i + 1][0]) / 2, my = (p[i][1] + p[i + 1][1]) / 2; d += 'Q' + p[i][0] + ' ' + p[i][1] + ' ' + mx.toFixed(1) + ' ' + my.toFixed(1); } const l = p[p.length - 1]; return d + 'L' + l[0] + ' ' + l[1]; };
+const INKS = ['#2B2A55', '#5A5872', '#6B4E12', '#2F6B4F', '#36549A', '#8A3B3B'];
+const CHIP = { none: null, '#FFFFFF': '#D6D6DE', '#F7F1DA': '#E2D29A', '#E3EEE6': '#BFD6C6', '#E4E8F2': '#C4CDE2', '#F4E4E4': '#DDBFBF', '#EDE6F3': '#D3C6E0' };
+const STICKY = ['#F5E3A0', '#CFE5D4', '#D2DCF2', '#F2D0D0', '#E4D6F0', '#FFFFFF'];
+const SECTION = ['#F4F4F7', '#FBF6E6', '#EEF5F0', '#EEF1F8', '#F9EEEE', '#F3EFF7'];
+const LINE_COLORS = ['#B9BCC8', '#5A5872', '#2B2A55', '#2F6B4F', '#36549A', '#8A3B3B', '#B99E45'];
+const SHAPES = [['rect', 'square', 'Rectangle'], ['rounded', 'rectangle', 'Rounded'], ['ellipse', 'circle', 'Ellipse'], ['diamond', 'diamond', 'Diamond'], ['triangle', 'triangle', 'Triangle'], ['hexagon', 'hexagon', 'Hexagon'], ['parallelogram', 'parallelogram', 'Parallelogram'], ['bubble', 'chat-centered', 'Speech bubble']];
+const PATHS = { diamond: 'M50 1L99 50L50 99L1 50Z', triangle: 'M50 2L98 98L2 98Z', hexagon: 'M25 2H75L98 50L75 98H25L2 50Z', parallelogram: 'M22 2H98L78 98H2Z', bubble: 'M2 2H98V76H40L22 96V76H2Z' };
+const PADS = { diamond: '14% 22%', triangle: '38% 22% 8%', hexagon: '10px 20%', parallelogram: '10px 22%', bubble: '8px 12px 26%' };
+const uid = () => 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const TXT = { color: '#2B2A55', font: 'simple', bold: false, strike: false, list: false, link: '' };
+const topic = x => ({ type: 'topic', fill: '#FFFFFF', size: 'M', align: 'left', lk: 'curve', ls: 'solid', lc: '#B9BCC8', ...TXT, ...x });
+// eight grab points for a section: edges first so the corners sit on top
+const SEC_HANDLES = [
+  ['n', '0', '0', '100%', '10px', '-5px 0 0 0', 'ns-resize', 0], ['s', '0', '100%', '100%', '10px', '-5px 0 0 0', 'ns-resize', 0],
+  ['w', '0', '0', '10px', '100%', '0 0 0 -5px', 'ew-resize', 0], ['e', '100%', '0', '10px', '100%', '0 0 0 -5px', 'ew-resize', 0],
+  ['nw', '0', '0', '12px', '12px', '-6px 0 0 -6px', 'nwse-resize', 1], ['ne', '100%', '0', '12px', '12px', '-6px 0 0 -6px', 'nesw-resize', 1],
+  ['sw', '0', '100%', '12px', '12px', '-6px 0 0 -6px', 'nesw-resize', 1], ['se', '100%', '100%', '12px', '12px', '-6px 0 0 -6px', 'nwse-resize', 1]
+].map(([e, l, tp, w, h, m, cur, vis]) => ({ e, l, t: tp, w, h, m, cur, bg: vis ? '#fff' : 'transparent', bd: vis ? '1.5px solid #4F6BD8' : '0' }));
+function seed() {
+  return {
+    objs: [
+      { id: 'sec1', type: 'section', x: 80, y: 90, w: 640, h: 290, text: 'Chapter 4 · Respiration', fill: '#F4F4F7', ...TXT, size: 'S', align: 'left' },
+      topic({ id: 't1', x: 120, y: 212, text: 'Cellular respiration', size: 'L', bold: true }),
+      topic({ id: 't2', x: 430, y: 144, text: 'Glycolysis', parent: 't1' }),
+      topic({ id: 't3', x: 430, y: 210, text: 'Krebs cycle', parent: 't1' }),
+      topic({ id: 't4', x: 430, y: 276, text: 'Electron transport', parent: 't1', fill: '#E4E8F2', color: '#36549A' }),
+      { id: 's1', type: 'sticky', x: 790, y: 96, w: 190, h: 170, text: 'Why does the Krebs cycle need O₂ if it never uses it directly?', fill: '#F5E3A0', ...TXT, font: 'scribbled', size: 'M', align: 'center' },
+      { id: 'd1', type: 'shape', shape: 'diamond', x: 780, y: 330, w: 190, h: 124, text: 'Oxygen present?', fill: '#FFFFFF', ...TXT, size: 'S', align: 'center' },
+      { id: 'r1', type: 'shape', shape: 'rounded', x: 1050, y: 352, w: 160, h: 80, text: 'Aerobic\n~32 ATP', fill: '#E3EEE6', ...TXT, color: '#2F6B4F', size: 'S', align: 'center' },
+      { id: 'r2', type: 'shape', shape: 'rounded', x: 1050, y: 500, w: 160, h: 80, text: 'Fermentation\n2 ATP', fill: '#F4E4E4', ...TXT, color: '#8A3B3B', size: 'S', align: 'center' }
+    ],
+    conns: [
+      { id: 'c1', from: 'd1', to: 'r1', kind: 'curve', style: 'solid', color: '#5A5872', arrow: true },
+      { id: 'c2', from: 'd1', to: 'r2', kind: 'elbow', style: 'dashed', color: '#5A5872', arrow: true }
+    ],
+    pan: { x: 40, y: 70 }, z: 1
+  };
+}
+
+class Component extends DCLogic {
+  state = this.load(this.props.storageKey);
+  embedded() { return !!this.props.channel; }
+  lx(e) { const r = this.vp ? this.vp.getBoundingClientRect() : { left: 0 }; return e.clientX - r.left; }
+  ly(e) { const r = this.vp ? this.vp.getBoundingClientRect() : { top: 0 }; return e.clientY - r.top; }
+  vw() { return this.vp ? this.vp.clientWidth : window.innerWidth; }
+  vh() { return this.vp ? this.vp.clientHeight : window.innerHeight; }
+  rootRef = el => { this.rootEl = el; };
+  viewCenter() { return this.toWorld(this.vw() / 2, this.vh() / 2); }
+  wrapN(text, font, maxW) { const c = this.ctx(); c.font = font; let n = 0; String(text).split('\n').forEach(par => { let line = ''; par.split(/\s+/).forEach(w => { const t = line ? line + ' ' + w : w; if (c.measureText(t).width > maxW && line) { n++; line = w; } else line = t; }); n++; }); return n; }
+  openPage(p) { if (p && this.props.onOpenPage) this.props.onOpenPage(p); }
+  addCard(kind, ex, at, quiet) {
+    ex = ex || {}; let w, hh, data;
+    if (kind === 'quote') { w = 240; hh = 30 + this.wrapN('“' + (ex.text || '') + '”', "italic 13.5px Lora, serif", w - 28) * 19.5 + 16; data = { quote: ex.text || '', page: ex.page, tagColor: ex.tagColor, tagName: ex.tagName }; }
+    else if (kind === 'page') { w = ex.w || 176; hh = 30 + Math.round((w - 20) * (ex.ratio || 1.3)) + 10; data = { page: ex.page, src: ex.src, ratio: ex.ratio, doc: ex.doc, hl: ex.hl }; }
+    else if (kind === 'snip') { w = Math.round(Math.min(340, Math.max(220, ex.cw * 0.75 + 18))); hh = 30 + Math.round(ex.ch * (w - 16) / ex.cw) + 8; data = { snip: ex, page: ex.page }; }
+    else { kind = 'image'; w = ex.w || 280; hh = (ex.page ? 30 : 0) + Math.round(w * (ex.ir || 0.75)); data = { src: ex.src, page: ex.page }; }
+    const c = at || this.viewCenter(), id = uid(); hh = Math.round(hh);
+    const o = { id, type: 'card', kind, x: Math.round(c.x - w / 2), y: Math.round(c.y - Math.min(hh / 2, 40)), w, h: hh, text: '', ...TXT, size: 'S', ...data };
+    this.push(); this.setState(s => ({ objs: [...s.objs, o], sel: [id], selLine: null, tool: 'select' })); this.tellIfInside(o);
+    return o;
+  }
+  addImage(ex, at) { const im = new Image(); const go = ir => this.addCard('image', { ...ex, ir }, at); im.onload = () => go(im.naturalWidth ? im.naturalHeight / im.naturalWidth : 0.75); im.onerror = () => go(0.75); im.src = ex.src; }
+  addNote(rn, at) {
+    const ex = this.state.objs.find(o => o.noteId === rn.id); if (ex) { this.setState({ sel: [ex.id], selLine: null }); return; }
+    const c = at || this.viewCenter(), id = uid();
+    const o = { id, type: 'sticky', x: Math.round(c.x - 100), y: Math.round(c.y - 85), w: 200, h: 170, text: rn.text || '', fill: STICKY[0], ...TXT, size: 'S', align: 'left', noteId: rn.id, page: rn.page };
+    this.push(); this.setState(s => ({ objs: [...s.objs, o], sel: [id], selLine: null, tool: 'select' })); this.tellIfInside(o);
+  }
+  emitTool() {
+    if (!this.embedded()) return; const s = this.state, t = this.space ? 'hand' : s.tool;
+    const opts = t === 'pen' ? { kind: 'colors', key: 'penColor', label: 'Marker', cur: s.penColor, list: MARKERS } : t === 'highlighter' ? { kind: 'colors', key: 'hlColor', label: 'Highlighter', cur: s.hlColor, list: HLS } : t === 'sticky' ? { kind: 'colors', key: 'stickyFill', label: 'Sticky', cur: s.stickyFill, list: STICKY } : t === 'shape' ? { kind: 'shapes', key: 'shape', label: 'Shape', cur: s.shape, list: SHAPES } : null;
+    const detail = { channel: this.props.channel, tool: t, drawer: !!s.drawer, opts, undo: [this.hist.length ? 1 : 0, this.fut.length ? 1 : 0], vals: { penColor: s.penColor, hlColor: s.hlColor, stickyFill: s.stickyFill, shape: s.shape, penW: s.penW || 2.5, shapes: SHAPES } }, key = JSON.stringify(detail);
+    if (key === this._emitted) return; this._emitted = key; window.dispatchEvent(new CustomEvent('sr-tool-state', { detail }));
+  }
+  hostTool(t) {
+    if (t === 'notes') { this.setState(s => ({ drawer: !s.drawer })); return; }
+    if (t === 'snip') { this.props.onSnip && this.props.onSnip(); return; }
+    if (t === 'undo') { this.undo(); return; } if (t === 'redo') { this.redo(); return; }
+    this.setTool(t); this.rootEl && this.rootEl.focus({ preventScroll: true });
+  }
+  hist = []; fut = []; drag = null; space = false; editingId = null; editInit = ''; _ed = null;
+
+  load(key) {
+    const base = { drawer: false, over: false, tool: 'select', shape: 'rect', stickyFill: STICKY[0], penColor: '#2B2A55', hlColor: '#F2E3B8', sel: [], selLine: null, editing: null, editText: '', menu: null, marq: null, cprev: null };
+    try { const d = JSON.parse(localStorage.getItem(key || KEY)); if (d && d.objs) { const ok = Number.isFinite(d.z) && d.z >= 0.25 && d.z <= 3 && d.pan && Number.isFinite(d.pan.x) && Number.isFinite(d.pan.y); return { ...base, ...d, ...(ok ? {} : { z: 1, pan: { x: 60, y: 60 } }) }; } } catch (e) {}
+    return key ? { ...base, objs: [], conns: [], pan: { x: 60, y: 60 }, z: 1 } : { ...base, ...seed() };
+  }
+  componentDidMount() {
+    this._key = this.props.storageKey; this._notes = this.props.notes;
+    this.kd = e => this.onKey(e); this.ku = e => { if (e.code === 'Space') { this.space = false; this.forceUpdate(); } };
+    window.addEventListener('keydown', this.kd); window.addEventListener('keyup', this.ku);
+    const mine = e => e.detail && this.embedded() && e.detail.channel === this.props.channel;
+    this.evTool = e => { if (mine(e)) this.hostTool(e.detail.tool); };
+    this.evAdd = e => { if (!mine(e)) return; const d = e.detail, x = d.extra || {}; if (d.kind === 'image') this.addImage(x); else if (d.kind === 'note') this.addNote(x); else this.addCard(d.kind, x); };
+    this.evSnip = e => { if (mine(e)) this.addCard('snip', e.detail.snip); };
+    this.evOpt = e => { if (mine(e) && ['penColor', 'hlColor', 'stickyFill', 'shape', 'penW'].includes(e.detail.key)) this.setState({ [e.detail.key]: e.detail.v }); };
+    window.addEventListener('sr-tool-opt', this.evOpt);
+    window.addEventListener('sr-tool', this.evTool); window.addEventListener('sr-add', this.evAdd); window.addEventListener('sr-snip', this.evSnip);
+    setTimeout(() => this.emitTool(), 0);
+    this.mv = e => this.onMove(e); this.up = e => this.onUp(e);
+    if (document.fonts) { document.fonts.ready.then(() => this.forceUpdate()); this.fl = () => this.forceUpdate(); document.fonts.addEventListener('loadingdone', this.fl); }
+  }
+  componentWillUnmount() {
+    window.removeEventListener('keydown', this.kd); window.removeEventListener('keyup', this.ku);
+    clearTimeout(this._art); window.removeEventListener('sr-tool', this.evTool); window.removeEventListener('sr-tool-opt', this.evOpt); window.removeEventListener('sr-add', this.evAdd); window.removeEventListener('sr-snip', this.evSnip);
+    if (this.vp) this.vp.removeEventListener('wheel', this.wh);
+    if (document.fonts && this.fl) document.fonts.removeEventListener('loadingdone', this.fl);
+  }
+  componentDidUpdate() { this.afterRender(); }
+  afterRender() {
+    const key = this.props.storageKey, keyChanged = this._key !== undefined && this._key !== key; this._key = key;
+    const pp = { notes: this._notes }; this._notes = this.props.notes;
+    if (keyChanged) { this.hist = []; this.fut = []; this.editingId = null; this._last = null; this.setState(this.load(this.props.storageKey)); return; }
+    if (pp.notes !== undefined && pp.notes !== this.props.notes && this.props.notes) { const m = {}; this.props.notes.forEach(n => { m[n.id] = n.text; }); if (this.state.objs.some(o => o.noteId && m[o.noteId] != null && m[o.noteId] !== o.text && this.editingId !== o.id)) this.setState(s => ({ objs: s.objs.map(o => o.noteId && m[o.noteId] != null && this.editingId !== o.id ? { ...o, text: m[o.noteId] } : o) })); }
+    this.emitTool();
+    if (this.fitSections()) return;
+    const s = this.state, p = this._last || {};
+    if (p.objs !== s.objs || p.conns !== s.conns || p.pan !== s.pan || p.z !== s.z) {
+      this._last = { objs: s.objs, conns: s.conns, pan: s.pan, z: s.z };
+      try { localStorage.setItem(this.props.storageKey || KEY, JSON.stringify({ objs: s.objs, conns: s.conns, pan: s.pan, z: s.z })); } catch (e) {}
+    }
+  }
+  vpRef = el => {
+    if (el === this.vp) return;
+    if (this.vp) this.vp.removeEventListener('wheel', this.wh);
+    this.vp = el;
+    if (el) { this.wh = e => this.onWheel(e); el.addEventListener('wheel', this.wh, { passive: false }); }
+  };
+
+  // ---------- geometry ----------
+  ctx() { if (!this._c) this._c = document.createElement('canvas').getContext('2d'); return this._c; }
+  metrics(o) {
+    const f = o.font || 'simple', px = SIZES[o.size || 'M'] * (f === 'scribbled' ? 1.3 : 1);
+    return { px, lh: Math.round(px * (f === 'scribbled' ? 1.2 : 1.35)), ff: FONTS[f], fw: o.bold ? 700 : (o.type === 'section' ? 500 : 400) };
+  }
+  display(o, text) { const t = text == null ? (o.text || '') : text; return o.list ? t.split('\n').map(l => '•  ' + l).join('\n') : t; }
+  geom(o) {
+    if (o.type !== 'text' && o.type !== 'topic') return { x: o.x, y: o.y, w: o.w, h: o.h };
+    const m = this.metrics(o), c = this.ctx(); c.font = `${m.fw} ${m.px}px ${m.ff}`;
+    const raw = this.state.editing === o.id ? this.state.editText : o.text;
+    const lines = this.display(o, raw || '').split('\n');
+    const w = Math.max(...lines.map(l => c.measureText(l || ' ').width));
+    return o.type === 'topic' ? { x: o.x, y: o.y, w: Math.max(56, Math.ceil(w) + 28), h: lines.length * m.lh + 18 } : { x: o.x, y: o.y, w: Math.max(20, Math.ceil(w) + 8), h: lines.length * m.lh + 4 };
+  }
+  toWorld(cx, cy) { const { pan, z } = this.state; return { x: (cx - pan.x) / z, y: (cy - pan.y) / z }; }
+  anchor(g, t) {
+    const cx = g.x + g.w / 2, cy = g.y + g.h / 2, dx = t.x - cx, dy = t.y - cy;
+    if (Math.abs(dx) / g.w >= Math.abs(dy) / g.h) return dx >= 0 ? { p: { x: g.x + g.w, y: cy }, n: { x: 1, y: 0 } } : { p: { x: g.x, y: cy }, n: { x: -1, y: 0 } };
+    return dy >= 0 ? { p: { x: cx, y: g.y + g.h }, n: { x: 0, y: 1 } } : { p: { x: cx, y: g.y }, n: { x: 0, y: -1 } };
+  }
+  pathOf(kind, p1, n1, p2, n2, arrow) {
+    if (kind === 'straight') {
+      const dx = p2.x - p1.x, dy = p2.y - p1.y, L = Math.hypot(dx, dy) || 1, dir = { x: dx / L, y: dy / L };
+      const e = arrow ? { x: p2.x - dir.x * 8, y: p2.y - dir.y * 8 } : p2;
+      return { d: `M${p1.x} ${p1.y}L${e.x} ${e.y}`, dir, mid: { x: (p1.x + e.x) / 2, y: (p1.y + e.y) / 2 } };
+    }
+    const e = arrow ? { x: p2.x + n2.x * 8, y: p2.y + n2.y * 8 } : p2, dir = { x: -n2.x, y: -n2.y };
+    if (kind === 'elbow') {
+      const h1 = n1.x !== 0, h2 = n2.x !== 0; let pts;
+      if (h1 && h2) { const mx = (p1.x + e.x) / 2; pts = [p1, { x: mx, y: p1.y }, { x: mx, y: e.y }, e]; }
+      else if (!h1 && !h2) { const my = (p1.y + e.y) / 2; pts = [p1, { x: p1.x, y: my }, { x: e.x, y: my }, e]; }
+      else if (h1) pts = [p1, { x: e.x, y: p1.y }, e]; else pts = [p1, { x: p1.x, y: e.y }, e];
+      const mid = pts.length === 4 ? { x: (pts[1].x + pts[2].x) / 2, y: (pts[1].y + pts[2].y) / 2 } : pts[1];
+      return { d: 'M' + pts.map(p => p.x + ' ' + p.y).join('L'), dir, mid };
+    }
+    const k = Math.max(30, Math.hypot(e.x - p1.x, e.y - p1.y) * 0.4);
+    const c1 = { x: p1.x + n1.x * k, y: p1.y + n1.y * k }, c2 = { x: e.x + n2.x * k, y: e.y + n2.y * k };
+    const mid = { x: (p1.x + 3 * c1.x + 3 * c2.x + e.x) / 8, y: (p1.y + 3 * c1.y + 3 * c2.y + e.y) / 8 };
+    return { mid, d: `M${p1.x} ${p1.y}C${p1.x + n1.x * k} ${p1.y + n1.y * k} ${e.x + n2.x * k} ${e.y + n2.y * k} ${e.x} ${e.y}`, dir };
+  }
+  head(p, dir) {
+    const b = { x: p.x - dir.x * 10, y: p.y - dir.y * 10 }, q = { x: -dir.y * 5, y: dir.x * 5 };
+    return `M${p.x} ${p.y}L${b.x + q.x} ${b.y + q.y}L${b.x - q.x} ${b.y - q.y}Z`;
+  }
+  lineGeo(key, G) {
+    const s = this.state;
+    if (key.startsWith('c:')) {
+      const c = s.conns.find(x => x.id === key.slice(2)); if (!c || !G[c.from] || !G[c.to]) return null;
+      const a = G[c.from], b = G[c.to];
+      const A = this.anchor(a, { x: b.x + b.w / 2, y: b.y + b.h / 2 }), B = this.anchor(b, { x: a.x + a.w / 2, y: a.y + a.h / 2 });
+      const r = this.pathOf(c.kind, A.p, A.n, B.p, B.n, c.arrow);
+      return { ...r, ah: c.arrow ? this.head(B.p, r.dir) : '', c: c.color, style: c.style, kind: c.kind, src: c, a: A.p, b: B.p };
+    }
+    const ch = s.objs.find(x => x.id === key.slice(2)); if (!ch || !G[ch.parent] || !G[ch.id]) return null;
+    const pg = G[ch.parent], cg = G[ch.id], right = cg.x + cg.w / 2 >= pg.x + pg.w / 2;
+    const p1 = { x: right ? pg.x + pg.w : pg.x, y: pg.y + pg.h / 2 }, p2 = { x: right ? cg.x : cg.x + cg.w, y: cg.y + cg.h / 2 };
+    const n1 = { x: right ? 1 : -1, y: 0 }, n2 = { x: right ? -1 : 1, y: 0 };
+    const r = this.pathOf(ch.lk || 'curve', p1, n1, p2, n2, false);
+    return { ...r, ah: '', c: ch.lc || '#B9BCC8', style: ch.ls || 'solid', kind: ch.lk || 'curve', src: ch };
+  }
+  descendants(id, objs) { const out = []; const walk = p => objs.forEach(o => { if (o.parent === p) { out.push(o.id); walk(o.id); } }); walk(id); return out; }
+  expand(ids) {
+    const s = this.state, set = new Set(ids);
+    ids.forEach(id => {
+      const o = s.objs.find(x => x.id === id); if (!o) return;
+      if (o.type === 'topic') this.descendants(id, s.objs).forEach(d => set.add(d));
+      if (o.type === 'section') s.objs.forEach(x => { if (x.id === id || x.type === 'section') return; const g = this.geom(x); if (g.x >= o.x && g.y >= o.y && g.x + g.w <= o.x + o.w && g.y + g.h <= o.y + o.h) { set.add(x.id); if (x.type === 'topic') this.descendants(x.id, s.objs).forEach(d => set.add(d)); } });
+    });
+    return [...set];
+  }
+
+  // ---------- sections: membership feedback ----------
+  secContains(sec, o) { const g = this.geom(o); return g.x >= sec.x && g.y >= sec.y && g.x + g.w <= sec.x + sec.w && g.y + g.h <= sec.y + sec.h; }
+  membersOf(sec, objs) { return objs.filter(x => x.id !== sec.id && x.type !== 'section' && this.secContains(sec, x)).map(x => x.id); }
+  secOf(o, objs) { let best = null; objs.forEach(x => { if (x.type === 'section' && x.id !== o.id && this.secContains(x, o) && (!best || x.w * x.h < best.w * best.h)) best = x; }); return best; }
+  secName(sec) { return (sec.text || '').trim() || 'Section'; }
+  tellSec(msg, secId) { clearTimeout(this._tt); this.setState({ secFlash: secId || null }); this._tt = setTimeout(() => this.setState({ secFlash: null }), 700); }
+  tellIfInside(o) { const sec = this.secOf(o, this.state.objs); if (sec) this.tellSec('Added to “' + this.secName(sec) + '”', sec.id); }
+  // after a move: say which items joined or left a section
+  tellMoved(d, objs) {
+    const joined = {}, left = {};
+    Object.keys(d.from || {}).forEach(id => { const o = objs.find(x => x.id === id); if (!o) return; const b = d.from[id], a = this.secOf(o, objs), aid = a ? a.id : null; if (aid === b) return; if (a) (joined[aid] = joined[aid] || []).push(id); else if (b) (left[b] = left[b] || []).push(id); });
+    const j = Object.keys(joined)[0], l = Object.keys(left)[0];
+    if (j) { const sec = objs.find(x => x.id === j), n = joined[j].length; this.tellSec((n > 1 ? n + ' items added to “' : 'Added to “') + this.secName(sec) + '”', j); }
+    else if (l) { const sec = objs.find(x => x.id === l), n = left[l].length; this.tellSec((n > 1 ? n + ' items removed from “' : 'Removed from “') + (sec ? this.secName(sec) : 'section') + '”', null); }
+  }
+  // after resizing a section: say what it captured or released
+  tellResized(d, objs) {
+    const sec = objs.find(x => x.id === d.id); if (!sec) return;
+    const now = this.membersOf(sec, objs), before = d.members0 || [], add = now.filter(i => !before.includes(i)).length, out = before.filter(i => !now.includes(i)).length;
+    if (add) this.tellSec((add > 1 ? add + ' items added to “' : 'Added to “') + this.secName(sec) + '”', sec.id);
+    else if (out) this.tellSec((out > 1 ? out + ' items removed from “' : 'Removed from “') + this.secName(sec) + '”', null);
+  }
+
+  // a section grows to hold content that outgrows it (typing, resizing an element); it never shrinks on its own
+  fitSections() {
+    const s = this.state, d = this.drag; if (!s.objs) return false;
+    this._home = this._home || {};
+    const rehome = objs => { objs.forEach(o => { if (o.type === 'section' || o.type === 'ink') return; const sc = this.secOf(o, objs); if (sc) this._home[o.id] = sc.id; else delete this._home[o.id]; }); };
+    // anything added through the node flow (plus dots, Tab/Enter, connector drops) joins the section of the element it grew from
+    const known = this._known, ids = new Set(s.objs.map(o => o.id)); this._known = ids;
+    if (this._skipFit) { this._skipFit = false; this._adopt = null; rehome(s.objs); return false; }
+    if (known) s.objs.forEach(o => {
+      if (known.has(o.id) || this._home[o.id] || o.type === 'section' || o.type === 'ink') return;
+      const c = s.conns.find(q => q.to === o.id || q.from === o.id), src = o.parent || (c ? (c.to === o.id ? c.from : c.to) : null);
+      const hid = this._adopt || (src && this._home[src]); if (hid) this._home[o.id] = hid;
+    });
+    this._adopt = null;
+    if (d) { if (d.k !== 'resize' || (s.objs.find(o => o.id === d.id) || {}).type === 'section') return false; }
+    const P = 16; let objs = s.objs, changed = false;
+    s.objs.forEach(o => {
+      const hid = this._home[o.id]; if (!hid || o.type === 'section' || o.type === 'ink') return;
+      const sec = objs.find(x => x.id === hid); if (!sec) return;
+      const g = this.geom(o); let x = sec.x, y = sec.y, r = sec.x + sec.w, b = sec.y + sec.h;
+      if (g.x < x) x = Math.round(g.x - P); if (g.y < y) y = Math.round(g.y - P);
+      if (g.x + g.w > r) r = Math.round(g.x + g.w + P); if (g.y + g.h > b) b = Math.round(g.y + g.h + P);
+      if (x !== sec.x || y !== sec.y || r !== sec.x + sec.w || b !== sec.y + sec.h) { objs = objs.map(q => q.id === hid ? { ...q, x, y, w: r - x, h: b - y } : q); changed = true; }
+    });
+    if (changed) { this.setState({ objs }); return true; }
+    if (!d) rehome(s.objs);
+    return false;
+  }
+
+  // ---------- history ----------
+  push() { const s = this.state; this.hist.push(JSON.stringify({ objs: s.objs, conns: s.conns })); if (this.hist.length > 120) this.hist.shift(); this.fut = []; }
+  undo = () => { if (!this.hist.length) return; this._skipFit = true; const s = this.state; this.fut.push(JSON.stringify({ objs: s.objs, conns: s.conns })); const d = JSON.parse(this.hist.pop()); this.editingId = null; this.setState({ ...d, sel: [], selLine: null, editing: null, menu: null }); };
+  redo = () => { if (!this.fut.length) return; this._skipFit = true; const s = this.state; this.hist.push(JSON.stringify({ objs: s.objs, conns: s.conns })); const d = JSON.parse(this.fut.pop()); this.editingId = null; this.setState({ ...d, sel: [], selLine: null, editing: null, menu: null }); };
+
+  // ---------- editing ----------
+  startEdit(id, selectAll) {
+    const o = this.state.objs.find(x => x.id === id); if (!o || o.type === 'card' || o.type === 'ink') return;
+    this.push(); this.editingId = id; this.editInit = o.text || ''; this.editSelectAll = !!selectAll;
+    this.setState({ editing: id, editText: this.editInit, sel: [id], selLine: null, menu: null });
+  }
+  editRef = el => {
+    if (!el) { this._ed = null; return; }
+    if (el === this._ed) return;
+    this._ed = el; el.innerText = this.editInit || ''; this.edAt = performance.now();
+    const place = () => { if (this._ed !== el) return; el.focus(); const r = document.createRange(); r.selectNodeContents(el); if (!this.editSelectAll) r.collapse(false); const sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(r); };
+    place(); setTimeout(place, 0);
+  };
+  onEditInput = e => this.setState({ editText: e.currentTarget.innerText.replace(/\n$/, '') });
+  onEditBlur = e => { if (performance.now() - (this.edAt || 0) < 250) { const el = e.currentTarget; setTimeout(() => { if (this._ed === el) el.focus(); }, 0); return; } if (this.editingId && e.currentTarget.getAttribute('data-editing') === this.editingId) this.finishEdit(); };
+  onEditKey = e => {
+    e.stopPropagation();
+    const o = this.state.objs.find(x => x.id === this.editingId);
+    if (e.key === 'Escape') { e.preventDefault(); this.finishEdit(); return; }
+    if (o && o.type === 'topic') {
+      if (e.key === 'Tab') { e.preventDefault(); this.finishEdit('child'); }
+      else if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.finishEdit('sibling'); }
+    } else if (o && o.type === 'section' && e.key === 'Enter') { e.preventDefault(); this.finishEdit(); }
+  };
+  finishEdit(next) {
+    const id = this.editingId; if (!id) return; this.editingId = null;
+    const text = (this._ed ? this._ed.innerText : this.state.editText).replace(/\n$/, '');
+    let objs = this.state.objs, conns = this.state.conns; const o = objs.find(x => x.id === id);
+    let keep = true;
+    if (o) {
+      if (!text.trim() && (o.type === 'text' || (o.type === 'topic' && !objs.some(x => x.parent === id)))) {
+        keep = false; const gone = new Set([id]); objs = objs.filter(x => !gone.has(x.id)); conns = conns.filter(c => !gone.has(c.from) && !gone.has(c.to));
+      } else objs = objs.map(x => x.id === id ? { ...x, text: text || (x.type === 'topic' ? 'Topic' : '') } : x);
+    }
+    const st = { objs, conns, editing: null, editText: '', sel: keep && o ? [id] : [] };
+    if (next && keep && o) Object.assign(st, this.growMap(objs, objs.find(x => x.id === id), next));
+    this.setState(st);
+  }
+  growMap(objs, o, how) {
+    this._adopt = (this._home && this._home[o.id]) || null;
+    const parentId = how === 'child' || !o.parent ? o.id : o.parent;
+    const p = objs.find(x => x.id === parentId), pg = this.geomOf(p, objs);
+    const nid = uid(); let x, y, shifted = objs;
+    if (how === 'child' || !o.parent) {
+      const kids = objs.filter(k => k.parent === p.id);
+      x = pg.x + pg.w + 56; y = kids.length ? Math.max(...kids.map(k => this.geomOf(k, objs).y + this.geomOf(k, objs).h)) + 14 : pg.y + pg.h / 2 - 20;
+      if (kids.length) x = Math.min(...kids.map(k => k.x));
+    } else {
+      const og = this.geomOf(o, objs); x = o.x; y = og.y + og.h + 14;
+      const below = objs.filter(k => k.parent === o.parent && k.id !== o.id && k.y >= y - 4);
+      const move = new Set(); below.forEach(b => { move.add(b.id); this.descendants(b.id, objs).forEach(d => move.add(d)); });
+      shifted = objs.map(k => move.has(k.id) ? { ...k, y: k.y + 54 } : k);
+    }
+    const n = topic({ id: nid, x, y, text: '', parent: p.id, font: p.font, color: p.parent ? p.color : '#2B2A55', fill: p.parent ? p.fill : '#FFFFFF', lk: o.lk || 'curve', ls: o.parent ? o.ls : 'solid', lc: o.parent ? o.lc : '#B9BCC8' });
+    this.editingId = nid; this.editInit = ''; this.editSelectAll = false;
+    return { objs: [...shifted, n], sel: [nid], editing: nid, editText: '' };
+  }
+  geomOf(o, objs) { if (o.type !== 'text' && o.type !== 'topic') return { x: o.x, y: o.y, w: o.w, h: o.h }; return this.geom(o); }
+
+  // ---------- pointer ----------
+  onDown = e => {
+    if (e.target.closest('[data-editing]')) return;
+    if (this.rootEl && document.activeElement !== this.rootEl) this.rootEl.focus({ preventScroll: true });
+    if (this.editingId) this.finishEdit();
+    if (this.state.labelEdit) this.commitLabel();
+    const s = this.state, pt = this.toWorld(this.lx(e), this.ly(e));
+    const objEl = e.target.closest('[data-id]'), lineEl = e.target.closest('[data-line]'), rz = e.target.closest('[data-resize]');
+    const objId = objEl && objEl.getAttribute('data-id');
+    if (s.menu) this.setState({ menu: null });
+    window.addEventListener('pointermove', this.mv); window.addEventListener('pointerup', this.up, { once: true });
+    if (e.button === 1 || s.tool === 'hand' || this.space) { this.drag = { k: 'pan', sx: this.lx(e), sy: this.ly(e), px: s.pan.x, py: s.pan.y }; this.setState({ panning: true }); return; }
+    const t = s.tool;
+    if (['text', 'sticky', 'mindmap', 'pen', 'highlighter'].includes(t)) e.preventDefault();
+    if (t === 'eraser') { this.drag = { k: 'erase', pushed: false }; this.eraseAt(pt); return; }
+    if (t === 'pen' || t === 'highlighter') { this.drag = { k: 'ink', t, pts: [[pt.x, pt.y]] }; this.setState({ inkPts: this.drag.pts }); return; }
+    const port = e.target.closest('[data-port]'), ep = e.target.closest('[data-end]');
+    if (t === 'select' && port) {
+      const id = port.getAttribute('data-port'), g = this.geom(s.objs.find(x => x.id === id));
+      this.drag = { k: 'conn', from: id, x1: g.x + g.w / 2, y1: g.y + g.h / 2, sx: this.lx(e), sy: this.ly(e), port: true, plus: port.hasAttribute('data-plus'), dir: port.getAttribute('data-dir') };
+      this.setState({ cprev: { x1: g.x + g.w / 2, y1: g.y + g.h / 2, x2: pt.x, y2: pt.y } }); return;
+    }
+    if (t === 'select' && ep && s.selLine && s.selLine.startsWith('c:')) {
+      const c = s.conns.find(x => x.id === s.selLine.slice(2)), which = ep.getAttribute('data-end'), other = s.objs.find(x => x.id === (which === 'from' ? c.to : c.from)), g = this.geom(other);
+      this.drag = { k: 'reend', cid: c.id, which, other: other.id, x1: g.x + g.w / 2, y1: g.y + g.h / 2 };
+      this.setState({ cprev: { x1: g.x + g.w / 2, y1: g.y + g.h / 2, x2: pt.x, y2: pt.y } }); return;
+    }
+    if (t === 'select') {
+      if (rz) { const o = s.objs.find(x => x.id === rz.getAttribute('data-resize')); this.drag = { k: 'resize', id: o.id, edge: rz.getAttribute('data-edge') || 'se', sx: pt.x, sy: pt.y, x: o.x, y: o.y, w: o.w, h: o.h, lock: o.type === 'card', pushed: false, members0: o.type === 'section' ? this.membersOf(o, s.objs) : null }; return; }
+      if (objId) {
+        let sel = s.sel;
+        if (e.shiftKey) sel = sel.includes(objId) ? sel.filter(x => x !== objId) : [...sel, objId];
+        else if (!sel.includes(objId)) sel = [objId];
+        const ids = this.expand(sel), start = {}; s.objs.forEach(o => { if (ids.includes(o.id)) start[o.id] = { x: o.x, y: o.y }; });
+        const from = {}; s.objs.forEach(o => { if (start[o.id] && o.type !== 'section') { const sc = this.secOf(o, s.objs); from[o.id] = sc ? sc.id : null; } });
+        this.drag = { k: 'move', start, sx: pt.x, sy: pt.y, moved: false, id: objId, shift: e.shiftKey, from };
+        this.setState({ sel, selLine: null }); return;
+      }
+      if (lineEl) { this.drag = null; this.setState({ selLine: lineEl.getAttribute('data-line'), sel: [] }); return; }
+      this.drag = { k: 'marq', sx: this.lx(e), sy: this.ly(e), add: e.shiftKey ? s.sel : [] };
+      this.setState({ sel: e.shiftKey ? s.sel : [], selLine: null }); return;
+    }
+    if (t === 'sticky') { this.push(); const id = uid(); const o = { id, type: 'sticky', x: pt.x - 90, y: pt.y - 80, w: 180, h: 160, text: '', fill: s.stickyFill, ...TXT, size: 'S', align: 'center' }; this.editingId = id; this.editInit = ''; this.editSelectAll = false; this.setState({ objs: [...s.objs, o], sel: [id], tool: 'select', editing: id, editText: '' }); this.drag = null; this.tellIfInside(o); return; }
+    if (t === 'text') { this.push(); const id = uid(); const o = { id, type: 'text', x: pt.x, y: pt.y - 12, text: '', ...TXT, size: 'M', align: 'left' }; this.editingId = id; this.editInit = ''; this.editSelectAll = false; this.setState({ objs: [...s.objs, o], sel: [id], tool: 'select', editing: id, editText: '' }); this.drag = null; return; }
+    if (t === 'mindmap') { this.push(); const id = uid(); const o = topic({ id, x: pt.x - 60, y: pt.y - 24, text: '', size: 'L', bold: true }); this.editingId = id; this.editInit = ''; this.editSelectAll = false; this.setState({ objs: [...s.objs, o], sel: [id], tool: 'select', editing: id, editText: '' }); this.drag = null; return; }
+    if (t === 'shape' || t === 'section') {
+      this.push(); const id = uid();
+      const o = t === 'shape' ? { id, type: 'shape', shape: s.shape, x: pt.x, y: pt.y, w: 1, h: 1, text: '', fill: '#FFFFFF', ...TXT, size: 'S', align: 'center' } : { id, type: 'section', x: pt.x, y: pt.y, w: 1, h: 1, text: 'Section', fill: SECTION[0], ...TXT, size: 'S', align: 'left' };
+      this.drag = { k: 'create', id, sx: pt.x, sy: pt.y, t }; this.setState({ objs: [...s.objs, o], sel: [id] }); return;
+    }
+    if (t === 'connector') {
+      if (objId) { const g = this.geom(s.objs.find(x => x.id === objId)); this.drag = { k: 'conn', from: objId, x1: g.x + g.w / 2, y1: g.y + g.h / 2 }; this.setState({ cprev: { x1: g.x + g.w / 2, y1: g.y + g.h / 2, x2: pt.x, y2: pt.y } }); }
+      else this.drag = null;
+    }
+  };
+  eraseAt(pt) {
+    const s = this.state, r = 10 / s.z, d = this.drag;
+    const hit = s.objs.filter(o => o.type === 'ink' && pt.x > o.x - r && pt.x < o.x + o.w + r && pt.y > o.y - r && pt.y < o.y + o.h + r && o.pts.some(p => Math.hypot(o.x + p[0] - pt.x, o.y + p[1] - pt.y) < r + o.sw / 2)).map(o => o.id);
+    if (!hit.length) return; if (d && !d.pushed) { this.push(); d.pushed = true; }
+    const g = new Set(hit); this.setState({ objs: s.objs.filter(o => !g.has(o.id)), sel: s.sel.filter(id => !g.has(id)) });
+  }
+  snipRefFor(o) { this._sr = this._sr || {}; if (!this._sr[o.id]) this._sr[o.id] = el => { const cur = this.state.objs.find(x => x.id === o.id); if (el && cur && cur.snip && el.__h !== cur.snip.html) { el.innerHTML = cur.snip.html; el.__h = cur.snip.html; } }; return this._sr[o.id]; }
+  anchors(g) { return [{ x: g.x + g.w / 2, y: g.y }, { x: g.x + g.w, y: g.y + g.h / 2 }, { x: g.x + g.w / 2, y: g.y + g.h }, { x: g.x, y: g.y + g.h / 2 }]; }
+  snapAt(pt, skip) {
+    const m = 18 / this.state.z; let best = null;
+    for (const o of this.state.objs) { if (o.id === skip || o.type === 'section') continue; const g = this.geom(o); if (pt.x > g.x - m && pt.x < g.x + g.w + m && pt.y > g.y - m && pt.y < g.y + g.h + m) best = o; }
+    return best;
+  }
+  onMove(e) {
+    const d = this.drag; if (!d) return; const s = this.state, pt = this.toWorld(this.lx(e), this.ly(e));
+    if (d.k === 'pan') this.setState({ pan: { x: d.px + this.lx(e) - d.sx, y: d.py + this.ly(e) - d.sy } });
+    else if (d.k === 'move') {
+      const dx = pt.x - d.sx, dy = pt.y - d.sy;
+      if (!d.moved && Math.hypot(dx, dy) * s.z < 3) return;
+      if (!d.moved) { d.moved = true; this.push(); }
+      const objs = s.objs.map(o => d.start[o.id] ? { ...o, x: Math.round(d.start[o.id].x + dx), y: Math.round(d.start[o.id].y + dy) } : o);
+      const prim = objs.find(o => o.id === d.id), hot = prim && prim.type !== 'section' ? this.secOf(prim, objs) : null;
+      this.setState({ objs, secHot: hot && hot.id !== (d.from || {})[d.id] ? hot.id : null }); // only light up a section the item is joining, not one it already belongs to
+    } else if (d.k === 'resize') {
+      if (!d.pushed) { d.pushed = true; this.push(); }
+      const ed = d.edge, dx = pt.x - d.sx, dy = pt.y - d.sy;
+      let x = d.x, y = d.y, w = d.w, h = d.h;
+      if (ed.includes('e')) w = Math.max(40, d.w + dx);
+      if (ed.includes('s')) h = Math.max(30, d.h + dy);
+      if (ed.includes('w')) { w = Math.max(40, d.w - dx); x = d.x + d.w - w; }
+      if (ed.includes('n')) { h = Math.max(30, d.h - dy); y = d.y + d.h - h; }
+      if (d.lock) { h =Math.max(30, w * d.h / d.w); w = h * d.w / d.h; if (ed.includes('w')) x = d.x + d.w - w; if (ed.includes('n')) y = d.y + d.h - h; } // cards keep their proportions so the snip never distorts
+      const objs = s.objs.map(o => o.id === d.id ? { ...o, x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), bw: o.bw || d.w, bh: o.bh || d.h } : o), me = objs.find(o => o.id === d.id);
+      this.setState({ objs, ...(me.type === 'section' ? { secRz: me.id, secMembers: this.membersOf(me, objs) } : {}) });
+    } else if (d.k === 'create') {
+      const x = Math.min(d.sx, pt.x), y = Math.min(d.sy, pt.y), w = Math.abs(pt.x - d.sx), h = Math.abs(pt.y - d.sy);
+      const objs = s.objs.map(o => o.id === d.id ? { ...o, x: Math.round(x), y: Math.round(y), w: Math.max(1, Math.round(e.shiftKey ? Math.max(w, h) : w)), h: Math.max(1, Math.round(e.shiftKey ? Math.max(w, h) : h)) } : o), me = objs.find(o => o.id === d.id);
+      this.setState({ objs, ...(d.t === 'section' ? { secRz: me.id, secMembers: this.membersOf(me, objs) } : {}) });
+    } else if (d.k === 'marq') this.setState({ marq: { x: Math.min(d.sx, this.lx(e)), y: Math.min(d.sy, this.ly(e)), w: Math.abs(this.lx(e) - d.sx), h: Math.abs(this.ly(e) - d.sy) } });
+    else if (d.k === 'erase') this.eraseAt(pt);
+    else if (d.k === 'ink') { const l = d.pts[d.pts.length - 1]; if (Math.hypot(pt.x - l[0], pt.y - l[1]) > 1.5 / s.z) { d.pts = [...d.pts, [Math.round(pt.x * 10) / 10, Math.round(pt.y * 10) / 10]]; this.setState({ inkPts: d.pts }); } }
+    else if (d.k === 'conn' || d.k === 'reend') {
+      const skip = d.k === 'conn' ? d.from : d.other, tg = this.snapAt(pt, skip);
+      let x2 = pt.x, y2 = pt.y;
+      if (tg) { const g = this.geom(tg), ps = this.anchors(g); const b = ps.reduce((a, p) => Math.hypot(p.x - pt.x, p.y - pt.y) < Math.hypot(a.x - pt.x, a.y - pt.y) ? p : a); x2 = b.x; y2 = b.y; }
+      this.snapId = tg ? tg.id : null;
+      this.setState({ cprev: { x1: d.x1, y1: d.y1, x2, y2 }, snapTo: this.snapId, snapSkip: skip });
+    }
+  }
+  onUp(e) {
+    window.removeEventListener('pointermove', this.mv);
+    const d = this.drag; this.drag = null; const s = this.state;
+    if (!d) return;
+    if (d.k === 'move') this._skipFit = true;
+    const snapped = this.snapId; this.snapId = null; if (s.snapTo) this.setState({ snapTo: null, snapSkip: null });
+    if (s.secHot || s.secMembers || s.secRz) this.setState({ secHot: null, secMembers: null, secRz: null });
+    if (d.k === 'move' && d.moved) this.tellMoved(d, s.objs);
+    else if (d.k === 'resize' && d.members0) this.tellResized(d, s.objs);
+    else if (d.k === 'create') { const co = s.objs.find(x => x.id === d.id); if (co && co.type === 'section' && (co.w >= 12 || co.h >= 12)) { const n = this.membersOf(co, s.objs).length; if (n) this.tellSec(n + (n > 1 ? ' items' : ' item') + ' inside “' + this.secName(co) + '”', co.id); } else if (co && co.type === 'shape') this.tellIfInside(co); }
+    if (d.k === 'pan') this.setState({ panning: false });
+    else if (d.k === 'erase') this.eraseAt(pt);
+    else if (d.k === 'ink') {
+      const hl = d.t === 'highlighter', sw = hl ? 16 : (s.penW || 2.5), pad = sw / 2 + 2, xs = d.pts.map(p => p[0]), ys = d.pts.map(p => p[1]);
+      const x = Math.min(...xs) - pad, y = Math.min(...ys) - pad, w = Math.max(...xs) - x + pad, hh = Math.max(...ys) - y + pad;
+      this.push(); const o = { id: uid(), type: 'ink', hl, x, y, w, h: hh, sw, color: hl ? s.hlColor : s.penColor, pts: d.pts.map(p => [Math.round((p[0] - x) * 10) / 10, Math.round((p[1] - y) * 10) / 10]) };
+      this.setState({ objs: [...s.objs, o], inkPts: null });
+    }
+    else if (d.k === 'move' && !d.moved && !d.shift) this.setState({ sel: [d.id] });
+    else if (d.k === 'create') {
+      const o = s.objs.find(x => x.id === d.id);
+      const small = !o || (o.w < 12 && o.h < 12), dw = d.t === 'shape' ? 150 : 420, dh = d.t === 'shape' ? 100 : 300;
+      this.setState({ objs: s.objs.map(x => x.id === d.id && small ? { ...x, x: d.sx - dw / 2, y: d.sy - dh / 2, w: dw, h: dh } : x), tool: 'select', sel: [d.id] });
+    } else if (d.k === 'marq') {
+      const m = s.marq; if (!m) return this.setState({ marq: null });
+      const a = this.toWorld(m.x, m.y), b = this.toWorld(m.x + m.w, m.y + m.h);
+      const hit = s.objs.filter(o => { const g = this.geom(o); return g.x < b.x && g.x + g.w > a.x && g.y < b.y && g.y + g.h > a.y && !(o.type === 'section' && g.x < a.x && g.y < a.y && g.x + g.w > b.x && g.y + g.h > b.y); }).map(o => o.id);
+      this.setState({ marq: null, sel: [...new Set([...d.add, ...hit])] });
+    } else if (d.k === 'reend') {
+      const to = snapped;
+      if (to && to !== d.other) { this.push(); this.setState({ conns: s.conns.map(c => c.id === d.cid ? { ...c, [d.which]: to } : c), cprev: null }); }
+      else this.setState({ cprev: null });
+    } else if (d.k === 'conn') {
+      const to = snapped;
+      const moved = !d.port || Math.hypot(this.lx(e) - d.sx, this.ly(e) - d.sy) > 4;
+      const fo = s.objs.find(x => x.id === d.from);
+      if (fo && fo.type === 'topic' && d.plus && (!moved || !to)) { this.push(); this.setState({ cprev: null, ...this.growMap(s.objs, fo, 'child') }); return; }
+      if (d.plus && !moved) { this.setState({ cprev: null, hoverPort: null }); this.quickAdd(d.from, null, d.dir); return; }
+      if (d.port && moved && !to) { const pt = this.toWorld(this.lx(e), this.ly(e)); this.setState({ cprev: null }); this.quickAdd(d.from, pt); return; }
+      if (to && to !== d.from) { this.push(); const c = { id: uid(), from: d.from, to, kind: 'curve', style: 'solid', color: '#5A5872', arrow: true }; this.setState({ conns: [...s.conns, c], cprev: null, tool: 'select', selLine: 'c:' + c.id, sel: [] }); }
+      else this.setState({ cprev: null });
+    }
+  }
+  dupPos(g, dir, w, h, gap = 64) { w = w ?? g.w; h = h ?? g.h; return dir === 'left' ? { x: g.x - w - gap, y: g.y } : dir === 'up' ? { x: g.x, y: g.y - h - gap } : dir === 'down' ? { x: g.x, y: g.y + g.h + gap } : { x: g.x + g.w + gap, y: g.y }; }
+  isThinker(o) { return !!o && (!!o.noteId || o.type === 'thought'); }
+  thoughtColor(o) { if (o.noteId) { const nm = (this.props.notes || []).find(n => n.id === o.noteId); if (nm && nm.deep) return nm.deep; } return o.lc || '#9EA1B0'; }
+  quickAdd(id, at, dir) {
+    const s = this.state, o = s.objs.find(x => x.id === id); if (!o) return;
+    this._adopt = (this._home && this._home[id]) || null;
+    if (this.isThinker(o)) {
+      this.push(); const nid = uid(), g = this.geom(o), W = 192, Hh = 92, p = at ? { x: Math.round(at.x - W / 2), y: Math.round(at.y - Hh / 2) } : this.dupPos(g, dir, W, Hh, 34);
+      const lc = this.thoughtColor(o), n = { id: nid, type: 'thought', x: p.x, y: p.y, w: W, h: Hh, text: '', fill: '#FFFFFF', ...TXT, size: 'S', align: 'left', lc };
+      const c = { id: uid(), from: id, to: nid, kind: 'curve', style: 'solid', color: lc, arrow: false };
+      this.editingId = nid; this.editInit = ''; this.editSelectAll = false;
+      this.setState({ objs: [...s.objs, n], conns: [...s.conns, c], sel: [nid], selLine: null, editing: nid, editText: '', hoverPort: null }); return;
+    }
+    this.push(); const nid = uid(), g = this.geom(o);
+    const base = o.type === 'topic' || o.type === 'text' ? { ...o, parent: undefined, bold: false, size: 'M' } : { ...o };
+    const n = { ...base, id: nid, text: '', x: at ? Math.round(at.x - g.w / 2) : this.dupPos(g, dir).x, y: at ? Math.round(at.y - g.h / 2) : this.dupPos(g, dir).y };
+    const link = o.type !== 'sticky' || at;
+    const conns = link ? [...s.conns, { id: uid(), from: id, to: nid, kind: 'curve', style: 'solid', color: '#5A5872', arrow: true }] : s.conns;
+    this.editingId = nid; this.editInit = ''; this.editSelectAll = false;
+    this.setState({ objs: [...s.objs, n], conns, sel: [nid], selLine: null, editing: nid, editText: '' }); this.tellIfInside(n);
+  }
+  startLabel(cid) { const c = this.state.conns.find(x => x.id === cid); if (!c) return; this._lb = null; this.setState({ labelEdit: cid, labelText: c.label || '', selLine: 'c:' + cid, sel: [] }); }
+  labelRef = el => { if (el && el !== this._lb) { this._lb = el; setTimeout(() => { el.focus(); el.select(); }, 0); } };
+  onLabelChange = e => this.setState({ labelText: e.target.value });
+  onLabelKey = e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); this.commitLabel(); } };
+  commitLabel = () => {
+    const s = this.state; if (!s.labelEdit) return;
+    const old = (s.conns.find(c => c.id === s.labelEdit) || {}).label || '', v = s.labelText.trim();
+    if (v !== old) this.push();
+    this.setState({ conns: s.conns.map(c => c.id === s.labelEdit ? { ...c, label: v } : c), labelEdit: null });
+  };
+  onDbl = e => {
+    const ln = e.target.closest('[data-line]');
+    if (ln && this.state.tool === 'select' && ln.getAttribute('data-line').startsWith('c:')) { this.startLabel(ln.getAttribute('data-line').slice(2)); return; }
+    const el = e.target.closest('[data-id]'); if (!el || this.state.tool !== 'select') return;
+    if (e.target.closest('[data-editing]')) return;
+    const eo = this.state.objs.find(x => x.id === el.getAttribute('data-id')); if (eo && eo.type === 'ink') return;
+    if (eo && eo.type === 'card') { this.openPage(eo.page); return; }
+    this.startEdit(el.getAttribute('data-id'), true);
+  };
+  onWheel(e) {
+    e.preventDefault(); const s = this.state;
+    if (e.ctrlKey || e.metaKey) this.zoomAt(this.lx(e), this.ly(e), Math.exp(-e.deltaY * 0.01));
+    else this.setState({ pan: { x: s.pan.x - e.deltaX, y: s.pan.y - e.deltaY } });
+  }
+  zoomAt(cx, cy, f) {
+    const s = this.state, z1 = Math.min(3, Math.max(0.25, s.z * f)), r = z1 / s.z;
+    this.setState({ z: z1, pan: { x: cx - (cx - s.pan.x) * r, y: cy - (cy - s.pan.y) * r } });
+  }
+
+  // ---------- keys ----------
+  onKey(e) {
+    if (e.target && e.target.closest && e.target.closest('[data-editing],input,textarea')) return;
+    if (this.embedded() && !(this.rootEl && this.rootEl.contains(e.target))) return;
+    if (e.key.toLowerCase() === 'n' && !e.metaKey && !e.ctrlKey && this.embedded()) { this.setState(s => ({ drawer: !s.drawer })); return; }
+    const s = this.state, meta = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+    if (meta && k === 'z') { e.preventDefault(); e.shiftKey ? this.redo() : this.undo(); return; }
+    if (meta) return;
+    if (e.code === 'Space') { e.preventDefault(); if (!this.space) { this.space = true; this.forceUpdate(); } return; }
+    if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); this.del(); return; }
+    if (e.key === 'Escape') { this.setState({ sel: [], selLine: null, menu: null, tool: 'select' }); return; }
+    const one = s.sel.length === 1 && s.objs.find(o => o.id === s.sel[0]);
+    if (one && (e.key === 'Tab' || e.key === 'Enter')) {
+      e.preventDefault();
+      if (one.type === 'topic' && (e.key === 'Tab' || one.parent)) { this.push(); this.setState(this.growMap(s.objs, one, e.key === 'Tab' ? 'child' : 'sibling')); }
+      else this.startEdit(one.id, true);
+      return;
+    }
+    const map = { p: 'pen', i: 'highlighter', e: 'eraser', v: 'select', h: 'hand', k: 'sticky', r: 'shape', t: 'text', s: 'section', m: 'mindmap' };
+    if (map[k]) {
+      if (k === 'r' && s.tool === 'shape') { const i = SHAPES.findIndex(x => x[0] === s.shape); this.setState({ shape: SHAPES[(i + 1) % SHAPES.length][0] }); }
+      else this.setTool(map[k]);
+    }
+  }
+  setTool(t) { if (this.editingId) this.finishEdit(); this.setState({ tool: t, menu: null, ...(t !== 'select' ? { sel: [], selLine: null } : {}) }); }
+  del() {
+    const s = this.state;
+    if (s.selLine) {
+      this.push(); const id = s.selLine.slice(2);
+      if (s.selLine.startsWith('c:')) this.setState({ conns: s.conns.filter(c => c.id !== id), selLine: null });
+      else this.setState({ objs: s.objs.map(o => o.id === id ? { ...o, parent: undefined } : o), selLine: null });
+      return;
+    }
+    if (!s.sel.length) return;
+    this.push(); const gone = new Set(s.sel); s.sel.forEach(id => this.descendants(id, s.objs).forEach(d => gone.add(d)));
+    this.setState({ objs: s.objs.filter(o => !gone.has(o.id)), conns: s.conns.filter(c => !gone.has(c.from) && !gone.has(c.to)), sel: [] });
+  }
+
+  // ---------- formatting ----------
+  setProp(key, val, ids) {
+    this.push(); const set = new Set(ids || this.state.sel);
+    this.setState({ objs: this.state.objs.map(o => set.has(o.id) ? { ...o, [key]: val } : o), menu: null });
+  }
+  setLineProp(key, val) {
+    const s = this.state; if (!s.selLine) return; this.push(); const id = s.selLine.slice(2);
+    const mm = { kind: 'lk', style: 'ls', color: 'lc' };
+    if (s.selLine.startsWith('c:')) this.setState({ conns: s.conns.map(c => c.id === id ? { ...c, [key]: val } : c) });
+    else this.setState({ objs: s.objs.map(o => o.id === id ? { ...o, [mm[key]]: val } : o) });
+  }
+  keepFocus = e => { if (!e.target.closest('input')) e.preventDefault(); };
+  toggleMenu(m) { this.setState({ menu: this.state.menu === m ? null : m }); }
+  reset = () => { this.push(); this.editingId = null; this.setState({ ...seed(), sel: [], selLine: null, editing: null, menu: null, tool: 'select' }); };
+  fit = () => {
+    const s = this.state; if (!s.objs.length) return;
+    const gs = s.objs.map(o => this.geom(o)), x0 = Math.min(...gs.map(g => g.x)), y0 = Math.min(...gs.map(g => g.y) ) - 30, x1 = Math.max(...gs.map(g => g.x + g.w)), y1 = Math.max(...gs.map(g => g.y + g.h));
+    const W = this.vw(), H = this.vh(), z = Math.max(0.25, Math.min(1.5, (W - 160) / (x1 - x0), (H - 260) / (y1 - y0)));
+    this.setState({ z, pan: { x: W / 2 - (x0 + x1) / 2 * z, y: (H - 40) / 2 - (y0 + y1) / 2 * z } });
+  };
+
+  renderVals() {
+    clearTimeout(this._art); this._art = setTimeout(() => this.afterRender(), 0);
+    const s = this.state, G = {};
+    s.objs.forEach(o => { G[o.id] = this.geom(o); });
+    const selSet = new Set(s.sel), single = s.sel.length === 1;
+    const items = [...s.objs].sort((a, b) => (a.type === 'section' ? 0 : 1) - (b.type === 'section' ? 0 : 1)).map(o => {
+      const g = G[o.id], m = this.metrics(o), sel = selSet.has(o.id), ed = s.editing === o.id;
+      const r = { blend: 'normal', isCard: false, noteChip: false, id: o.id, x: g.x, y: g.y, w: g.w, h: g.h, zi: o.type === 'section' ? 1 : 3, bg: 'transparent', bd: '0', rad: '0', sh: 'none', svg: false, path: '', sf: 'none', ss: 'none', inset: '0', ai: 'center', jc: 'center', pad: '0', ff: m.ff, fs: m.px, fw: m.fw, lh: m.lh, col: o.link ? '#36549A' : (o.color || '#2B2A55'), deco: [o.strike ? 'line-through' : '', o.link ? 'underline' : ''].join(' ').trim() || 'none', ta: o.align || 'left', ws: 'pre-wrap', link: o.link || '', editing: ed, notEditing: !ed, display: this.display(o), ol: sel ? '1.5px solid #4F6BD8' : 'none', rz: sel && single && !ed && ['sticky', 'shape', 'section', 'thought', 'card'].includes(o.type) };
+      r.ports = sel && single && !ed && s.tool === 'select' && o.type !== 'section' && o.type !== 'ink';
+      if (o.noteId) { const nm = (this.props.notes || []).find(n => n.id === o.noteId) || {}; Object.assign(r, { noteChip: true, cPage: o.page || '', jump: () => this.openPage(o.page), nTag: nm.catName || 'Note', nDeep: nm.deep || '#A08A3E', pad: '34px 12px 14px', ai: 'flex-start', jc: 'flex-start', ta: 'left', ntBg: nm.fill || o.fill, ntBd: nm.deep || '#E0CC7E' }); }
+      if (o.type === 'card') {
+        const k = o.kind, sn = o.snip, sc = sn ? (o.w - 16) / sn.cw : 1;
+        Object.assign(r, { bg: '#FFFFFF', bd: '1px solid #E2E2E8', rad: '12px', sh: '0 1px 2px rgba(43,42,85,.06),0 6px 16px rgba(43,42,85,.07)', display: '', isCard: true,
+          hasHead: k !== 'image' || !!o.page, cDot: o.tagColor || '#2B2A55', cLabel: k === 'quote' ? (o.tagName || 'Excerpt') : k === 'page' ? (o.doc ? o.doc + ' · page' : 'Page') : 'Snip', cPage: o.page || '', hasCPage: !!o.page, jump: () => this.openPage(o.page),
+          isQuote: k === 'quote', quote: o.quote || '', isPg: k === 'page', pgH: o.h - 40, pgImg: k === 'page' && !!o.src, pgNo: k === 'page' && !o.src, src: o.src || '',
+          hls: k === 'page' ? (o.hl || []).filter(x => x.fx != null).map(x => ({ l: Math.round(x.fx * (o.w - 22)), t: Math.round(x.fy * (o.h - 40)), w: Math.max(2, Math.round(x.fw * (o.w - 22))), h: Math.max(2, Math.round(x.fh * (o.h - 40))), c: x.c })) : [],
+          isSnip: k === 'snip' && !!sn, snipH: o.h - 38, snipW: sn ? sn.pw : 0, snipSc: sc, snipTx: sn ? -sn.cx * sc : 0, snipTy: sn ? -sn.cy * sc : 0, snipRef: this.snipRefFor(o),
+          isImg: k === 'image', imgH: o.h - (o.page ? 30 : 0) });
+      }
+      if (o.type === 'ink') Object.assign(r, { inkOn: true, inkVB: '0 0 ' + o.w + ' ' + o.h, inkD: inkD(o.pts), inkC: o.color, inkW: o.sw, inkO: o.hl ? 0.85 : 1, blend: o.hl ? 'multiply' : 'normal', zi: 4, display: '', rad: '4px' }); if (r.ports) {
+        const four = o.type === 'sticky' || o.type === 'shape' || o.type === 'thought';
+        r.portList = [['up', '50%', '-22px', 'ph ph-arrow-up'], ['right', 'calc(100% + 22px)', '50%', 'ph ph-arrow-right'], ['down', '50%', 'calc(100% + 22px)', 'ph ph-arrow-down'], ['left', '-22px', '50%', 'ph ph-arrow-left']].map(([dir, l, tp, ic]) => {
+          const plus = four || (o.type === 'topic' && dir === 'right'), hot = s.hoverPort === o.id + ':' + dir, big = plus && hot;
+          return { dir, l, tp, plusAttr: plus ? '1' : undefined, t: !plus ? 'Drag to connect' : this.isThinker(o) ? 'Add a thought here · drag to connect' : o.type === 'topic' ? 'Add child (Tab) · drag to connect' : 'Click to add a copy here · drag to connect', ic: o.type === 'topic' && plus ? 'ph ph-plus' : ic, icO: big ? 1 : 0, sz: big ? 24 : 12, bg: big ? '#4F6BD8' : '#A9B9F2', sh: big ? '0 1px 3px rgba(43,42,85,.25)' : '0 0 0 1px #4F6BD8', cur: plus ? 'pointer' : 'crosshair', enter: () => this.setState({ hoverPort: o.id + ':' + dir }) };
+        });
+      } r.noPlus = !r.plus;
+      r.jc = r.ta === 'left' ? 'flex-start' : r.ta === 'right' ? 'flex-end' : 'center';
+      if (o.type === 'sticky') Object.assign(r, { bg: o.fill, rad: '3px', sh: '0 1px 2px rgba(43,42,85,.12),0 8px 18px rgba(43,42,85,.1)', pad: '16px', ai: 'center' });
+      if (o.type === 'thought') Object.assign(r, { bg: '#FFFFFF', bd: '1px solid #E2E2E8', rad: '10px', sh: '0 1px 2px rgba(43,42,85,.06)', pad: '12px', ai: 'flex-start', jc: 'flex-start' });
+      if (o.type === 'sticky' && r.noteChip) Object.assign(r, { bg: r.ntBg, bd: '1px solid ' + r.ntBd, rad: '4px', sh: '0 1px 2px rgba(43,42,85,.08),0 6px 14px rgba(43,42,85,.08)', pad: '34px 12px 14px', ai: 'flex-start', jc: 'flex-start' });
+      else if (o.type === 'shape') {
+        const none = o.fill === 'none', stroke = none ? '#5A5872' : (o.fill === '#FFFFFF' ? '#9EA1B0' : CHIP[o.fill] || '#9EA1B0'), fill = none ? 'transparent' : o.fill;
+        if (PATHS[o.shape]) Object.assign(r, { svg: true, path: PATHS[o.shape], sf: fill, ss: stroke, pad: PADS[o.shape] });
+        else Object.assign(r, { bg: fill, bd: '1.5px solid ' + stroke, rad: o.shape === 'ellipse' ? '50%' : o.shape === 'rounded' ? '16px' : '3px', pad: o.shape === 'ellipse' ? '10px 16%' : '10px 14px' });
+      } else if (o.type === 'topic') {
+        const none = o.fill === 'none';
+        Object.assign(r, { bg: none ? 'transparent' : o.fill, bd: '1px solid ' + (none ? 'transparent' : CHIP[o.fill] || '#D6D6DE'), rad: '9px', pad: '0 13px', ai: 'center', jc: 'flex-start', ws: 'pre' });
+      } else if (o.type === 'text') Object.assign(r, { pad: '2px 4px', ai: 'flex-start', jc: 'flex-start', ws: 'pre', rad: '2px' });
+      else if (o.type === 'section') Object.assign(r, { bg: o.fill, bd: '1px solid #D6D6DE', rad: '8px', inset: '-30px auto auto 0', ai: 'center', jc: 'flex-start', pad: '0 2px', ws: 'pre', lh: 24, fs: 13, ff: FONTS[o.font || 'simple'] });
+      if (o.type === 'section') r.handles = SEC_HANDLES;
+      else if (r.rz) r.handles = SEC_HANDLES.slice(4);
+      if ((o.type === 'sticky' || o.type === 'shape') && o.bw && !r.noteChip) { const k = Math.max(0.4, Math.min(6, Math.min(o.w / o.bw, o.h / o.bh))); r.fs = Math.round(m.px * k * 10) / 10; r.lh = Math.round(m.lh * k); } // text follows the note's size
+      if (s.secHot === o.id) { r.ol = '2px solid #4F6BD8'; r.sh = '0 0 0 6px rgba(79,107,216,.2)'; }
+      if (s.secFlash === o.id) { r.ol = '2px solid #4F6BD8'; r.sh = '0 0 0 6px rgba(79,107,216,.28)'; }
+      if (s.secMembers && s.secMembers.includes(o.id)) { r.ol = '2px solid #4F6BD8'; r.sh = '0 0 0 4px rgba(79,107,216,.18)'; }
+      return r;
+    });
+    // section badge (screen space, top-right of the section) + toast
+    let bdg = null;
+    if (s.secHot) { const sc = s.objs.find(x => x.id === s.secHot); if (sc) bdg = { sc, text: 'Release to add to “' + this.secName(sc) + '”' }; }
+    else if (s.secRz && s.secMembers) { const sc = s.objs.find(x => x.id === s.secRz); if (sc) bdg = { sc, text: s.secMembers.length ? s.secMembers.length + (s.secMembers.length > 1 ? ' items inside' : ' item inside') : 'Nothing inside yet' }; }
+    const lineKeys = [...s.conns.map(c => 'c:' + c.id), ...s.objs.filter(o => o.type === 'topic' && o.parent).map(o => 'm:' + o.id)];
+    const DASH = { solid: 'none', dashed: '6 5', dotted: '0.1 4.5' };
+    const lines = lineKeys.map(key => { const L = this.lineGeo(key, G); if (!L) return null; return { key, d: L.d, ah: L.ah, c: L.c, dash: DASH[L.style] || 'none', halo: s.selLine === key ? 'rgba(79,107,216,.28)' : 'transparent' }; }).filter(Boolean);
+
+    // text bar
+    const selObjs = s.objs.filter(o => selSet.has(o.id)), f0 = selObjs[0];
+    const onlySections = selObjs.length && selObjs.every(o => o.type === 'section');
+    let tbOn = !!f0 && f0.type !== 'ink' && f0.type !== 'card' && !s.drag && s.tool === 'select', tbX = 0, tbY = 0;
+    if (tbOn) {
+      const gs = selObjs.map(o => G[o.id]); const x0 = Math.min(...gs.map(g => g.x)), x1 = Math.max(...gs.map(g => g.x + g.w)), y0 = Math.min(...gs.map(g => g.y)) - (onlySections ? 30 : 0), y1 = Math.max(...gs.map(g => g.y + g.h));
+      tbX = Math.max(260, Math.min(this.vw() - 260, (x0 + x1) / 2 * s.z + s.pan.x));
+      tbY = y0 * s.z + s.pan.y - 58; if (tbY < 70) tbY = y1 * s.z + s.pan.y + 16;
+    }
+    const ring = on => on ? '0 0 0 2px #fff,0 0 0 3.5px #2B2A55' : 'none';
+    const fillPal = f0 && f0.type === 'sticky' ? STICKY : f0 && f0.type === 'section' ? SECTION : Object.keys(CHIP);
+    const fillBg = v => v === 'none' ? 'linear-gradient(135deg,#fff 44%,#C0474A 44%,#C0474A 56%,#fff 56%)' : v;
+    const fillBd = v => v === 'none' ? '1px solid #D6D6DE' : '1px solid ' + (CHIP[v] || 'rgba(43,42,85,.14)');
+    const menu = s.menu, mb = {}; ['color', 'fill', 'font', 'size', 'align', 'shape'].forEach(k => mb[k] = menu === k ? '#E6E8EE' : 'transparent');
+    if (f0) { mb.bold = f0.bold ? '#E6E8EE' : 'transparent'; mb.strike = f0.strike ? '#E6E8EE' : 'transparent'; mb.link = f0.link ? '#E6E8EE' : 'transparent'; mb.list = f0.list ? '#E6E8EE' : 'transparent'; }
+    const alignIc = a => 'ph ph-text-align-' + (a || 'left');
+
+    // line bar
+    const LG = s.selLine ? this.lineGeo(s.selLine, G) : null;
+    const KD = { curve: 'M4 18C10 18 14 6 20 6', elbow: 'M4 18h8V6h8', straight: 'M4 18L20 6' };
+    const seg = on => ({ bg: on ? '#FFFFFF' : 'transparent', sh: on ? '0 1px 2px rgba(43,42,85,.14)' : 'none' });
+
+    const t = s.tool, tb = {}, tg = {};
+    ['select', 'hand', 'shape', 'text', 'section', 'mindmap', 'sticky', 'pen', 'highlighter', 'eraser'].forEach(k => { tb[k] = t === k || (k === 'hand' && this.space) ? '#E6E8EE' : 'transparent'; tg[k] = () => this.setTool(k); });
+
+    return {
+      vpRef: this.vpRef, onDown: this.onDown, onDbl: this.onDbl,
+      grid: 20 * s.z + 'px ' + 20 * s.z + 'px', gridPos: s.pan.x + 'px ' + s.pan.y + 'px',
+      inkLive: !!(s.inkPts && s.inkPts.length), inkLiveD: s.inkPts ? inkD(s.inkPts) : '', inkLiveC: t === 'highlighter' ? s.hlColor : s.penColor, inkLiveW: t === 'highlighter' ? 16 : (s.penW || 2.5), inkLiveO: t === 'highlighter' ? 0.85 : 1, inkLiveBlend: t === 'highlighter' ? 'multiply' : 'normal',
+      showInkOpts: (t === 'pen' || t === 'highlighter') && this.props.tray !== 'external', inkOpts: (t === 'highlighter' ? HLS : MARKERS).map(c => ({ bg: c, ring: (t === 'highlighter' ? s.hlColor : s.penColor) === c ? ring(true) : 'none', go: () => this.setState(t === 'highlighter' ? { hlColor: c } : { penColor: c }) })),
+      penY: t === 'pen' ? 4 : 14, hlY: t === 'highlighter' ? 4 : 14, erY: t === 'eraser' ? 8 : 18, ib: Object.fromEntries(['pen', 'highlighter', 'eraser', 'sticky'].map(k => [k, t === k ? '#EEEEF2' : 'transparent'])), hlTip: HL_TIP[s.hlColor] || s.hlColor, band1: STICKY[(STICKY.indexOf(s.stickyFill) + 1) % STICKY.length], band2: STICKY[(STICKY.indexOf(s.stickyFill) + 2) % STICKY.length], penNow: s.penColor, hlNow: s.hlColor,
+      ownUndo: this.props.tray === 'external' ? 'none' : 'flex', rootRef: this.rootRef, standalone: false, ownTray: this.props.tray !== 'external', optB: this.props.tray === 'external' ? 16 : 96,
+      emptyOn: this.embedded() && !s.objs.length, drawer: !!s.drawer, closeDrawer: () => this.setState({ drawer: false }), stopDown: e => e.stopPropagation(),
+      dropRing: s.over ? 'inset 0 0 0 2px #4F6BD8' : 'none',
+      dispFont: this.props.displayFont || 'Lora, serif', uiFont: this.props.uiFont || "'DM Sans', sans-serif",
+      secBadgeOn: false, secBadgeText: bdg ? bdg.text : '', secBadgeX: bdg ? (bdg.sc.x + bdg.sc.w) * s.z + s.pan.x : 0, secBadgeY: bdg ? bdg.sc.y * s.z + s.pan.y - 28 : 0,
+      secToastOn: !!s.secToast, secToast: s.secToast || '',
+      ...(() => { const on = new Set(s.objs.filter(o => o.noteId).map(o => o.noteId)), ns = this.props.notes || [];
+        return { notesCount: ns.length || '', notesEmpty: !ns.length, notesList: ns.map(rn => ({ ...rn, btn: on.has(rn.id) ? 'On board' : 'Add', btnBg: on.has(rn.id) ? 'transparent' : 'rgba(255,255,255,.75)', fill: rn.fill || '#FBF3D0', deep: rn.deep || '#E0CC7E', catName: rn.catName || 'Note', onAdd: () => this.addNote(rn), onDrag: e => { e.dataTransfer.setData('application/x-sr-note', JSON.stringify(rn)); e.dataTransfer.effectAllowed = 'copy'; } })) }; })(),
+      onDragOver: e => { if ([...e.dataTransfer.types].some(x => MIME.includes(x))) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; if (!s.over) this.setState({ over: true }); } },
+      onDragLeave: e => { if (e.target === this.vp) this.setState({ over: false }); },
+      onDrop: e => {
+        const dt = e.dataTransfer, p = this.toWorld(this.lx(e), this.ly(e)), get = x => dt.getData(x); this.setState({ over: false });
+        try {
+          if (get('application/x-sr-page')) { e.preventDefault(); this.addCard('page', JSON.parse(get('application/x-sr-page')), p); return; }
+          if (get('application/x-sr-snip')) { e.preventDefault(); this.addCard('snip', JSON.parse(get('application/x-sr-snip')), p); return; }
+          if (get('application/x-sr-excerpt')) { e.preventDefault(); this.addCard('quote', JSON.parse(get('application/x-sr-excerpt')), p); return; }
+          if (get('application/x-sr-note')) { e.preventDefault(); this.addNote(JSON.parse(get('application/x-sr-note')), p); return; }
+          const f = [...dt.files].find(x => x.type.startsWith('image/'));
+          if (f) { e.preventDefault(); const fr = new FileReader(); fr.onload = () => this.addImage({ src: fr.result }, p); fr.readAsDataURL(f); }
+        } catch (_) {}
+      },
+      cursor: t === 'eraser' ? 'cell' : s.panning ? 'grabbing' : (t === 'hand' || this.space) ? 'grab' : t === 'select' ? 'default' : 'crosshair',
+      worldT: `translate(${s.pan.x}px,${s.pan.y}px) scale(${s.z})`,
+      items, lines, editRef: this.editRef, onEditInput: this.onEditInput, onEditBlur: this.onEditBlur, onEditKey: this.onEditKey,
+      snaps: s.cprev ? s.objs.filter(o => o.id !== s.snapSkip && o.type !== 'section').flatMap(o => { const hot = o.id === s.snapTo; return this.anchors(this.geom(o)).map(p => ({ x: p.x, y: p.y, sz: hot ? 10 : 7, bg: hot ? '#4F6BD8' : '#FFFFFF', bd: hot ? '#FFFFFF' : '#8FA2E6' })); }) : [],
+      snapRing: !!(s.cprev && s.snapTo), snapG: (() => { const o = s.cprev && s.snapTo && s.objs.find(x => x.id === s.snapTo); const g = o ? this.geom(o) : { x: 0, y: 0, w: 0, h: 0 }; return { x: g.x - 4, y: g.y - 4, w: g.w + 8, h: g.h + 8 }; })(),
+      leavePort: () => this.setState({ hoverPort: null }),
+      ...(() => { const [hid, dir] = (s.hoverPort || '').split(':'), o = !s.cprev && hid && s.objs.find(x => x.id === hid); if (!o || !['sticky', 'shape', 'thought'].includes(o.type)) return { ghostOn: false, ghost: { x: 0, y: 0, w: 0, h: 0, r: '0' } }; const g = this.geom(o); if (this.isThinker(o)) { const p = this.dupPos(g, dir, 192, 92, 34); return { ghostOn: true, ghost: { x: p.x, y: p.y, w: 192, h: 92, r: '10px' } }; } const p = this.dupPos(g, dir); return { ghostOn: true, ghost: { x: p.x, y: p.y, w: g.w, h: g.h, r: o.type === 'sticky' ? '3px' : o.shape === 'circle' || o.shape === 'ellipse' ? '50%' : '9px' } }; })(),
+      cprev: !!s.cprev, cprevD: s.cprev ? `M${s.cprev.x1} ${s.cprev.y1}L${s.cprev.x2} ${s.cprev.y2}` : '',
+      marq: !!s.marq, mq: s.marq || { x: 0, y: 0, w: 0, h: 0 },
+      reset: this.reset, undo: this.undo, redo: this.redo, undoO: this.hist.length ? 1 : 0.35, redoO: this.fut.length ? 1 : 0.35,
+      zoomPct: Math.round(s.z * 100) + '%', zoomIn: () => this.zoomAt(this.vw() / 2, this.vh() / 2, 1.2), zoomOut: () => this.zoomAt(this.vw() / 2, this.vh() / 2, 1 / 1.2), fit: this.fit,
+      tbOn, tbX, tbY, keepFocus: this.keepFocus, showTextCtl: !onlySections, isTopicSel: !!f0 && f0.type === 'topic' && single,
+      m: { color: () => this.toggleMenu('color'), fill: () => this.toggleMenu('fill'), font: () => this.toggleMenu('font'), size: () => this.toggleMenu('size'), align: () => this.toggleMenu('align'), shape: () => this.toggleMenu('shape') },
+      open: { color: menu === 'color', fill: menu === 'fill', font: menu === 'font', size: menu === 'size', align: menu === 'align', shape: menu === 'shape' }, mb,
+      cur: f0 ? { color: f0.color || '#2B2A55', fillBg: fillBg(f0.fill || 'none'), fillBd: fillBd(f0.fill || 'none'), ff: FONTS[f0.font || 'simple'], sizeName: SIZE_NAMES[f0.size || 'M'], alignIc: alignIc(f0.align), shapeIc: 'ph ph-' + ((SHAPES.find(x => x[0] === f0.shape) || SHAPES[0])[1]) } : { color: '', fillBg: '', fillBd: '', ff: '', sizeName: '', alignIc: '', shapeIc: '' },
+      isShapeSel: !!f0 && f0.type === 'shape' && selObjs.every(o => o.type === 'shape'),
+      swapOpts: SHAPES.map(([k, ic, name]) => ({ ic: 'ph ph-' + ic, t: name, bg: f0 && f0.shape === k ? '#E6E8EE' : 'transparent', go: () => this.setProp('shape', k) })),
+      colorOpts: INKS.map(c => ({ c, ring: ring(f0 && f0.color === c), go: () => this.setProp('color', c) })),
+      fillHint: f0 && f0.noteId ? 'Colour follows the note’s tag' : f0 && (f0.type === 'topic' || f0.type === 'text') ? 'None = text only' : f0 && f0.type === 'shape' ? 'None = outline only' : 'Fill',
+      fillOpts: fillPal.map(v => ({ bg: fillBg(v), bd: fillBd(v), t: v === 'none' ? 'None' : v, ring: ring(f0 && f0.fill === v), go: () => this.setProp('fill', v) })),
+      fontOpts: Object.keys(FONTS).map(k => ({ label: FONT_NAMES[k], ff: FONTS[k], fs: k === 'scribbled' ? 21 : k === 'technical' ? 13.5 : 15, chk: f0 && (f0.font || 'simple') === k ? 1 : 0, bg: f0 && (f0.font || 'simple') === k ? '#F0F0F3' : 'transparent', go: () => this.setProp('font', k) })),
+      sizeOpts: Object.keys(SIZES).map(k => ({ label: SIZE_NAMES[k], chk: f0 && (f0.size || 'M') === k ? 1 : 0, bg: 'transparent', go: () => this.setProp('size', k) })),
+      alignOpts: ['left', 'center', 'right'].map(a => ({ ic: alignIc(a), bg: f0 && (f0.align || 'left') === a ? '#E6E8EE' : 'transparent', go: () => this.setProp('align', a) })),
+      toggleBold: () => this.setProp('bold', !(f0 && f0.bold)), toggleStrike: () => this.setProp('strike', !(f0 && f0.strike)), toggleList: () => this.setProp('list', !(f0 && f0.list)),
+      setLink: () => { const v = window.prompt('Link URL (leave empty to remove)', (f0 && f0.link) || 'https://'); if (v !== null) this.setProp('link', v === 'https://' ? '' : v.trim()); },
+      applyBranch: () => { if (!f0) return; const ids = this.descendants(f0.id, s.objs); this.push(); this.setState({ objs: s.objs.map(o => ids.includes(o.id) ? { ...o, fill: f0.fill, color: f0.color, font: f0.font, bold: f0.bold, strike: f0.strike, lk: f0.lk, ls: f0.ls, lc: f0.lc } : o) }); },
+      lbOn: !!LG && t === 'select', lbX: LG ? LG.mid.x * s.z + s.pan.x : 0, lbY: LG ? Math.max(70, LG.mid.y * s.z + s.pan.y - 64) : 0,
+      kindOpts: ['curve', 'elbow', 'straight'].map(k => ({ d: KD[k], t: k[0].toUpperCase() + k.slice(1), ...seg(LG && LG.kind === k), go: () => this.setLineProp('kind', k) })),
+      styleOpts: [['solid', '2px solid currentColor'], ['dashed', '2px dashed currentColor'], ['dotted', '2px dotted currentColor']].map(([k, bt]) => ({ bt, t: k[0].toUpperCase() + k.slice(1), ...seg(LG && LG.style === k), go: () => this.setLineProp('style', k) })),
+      lineColorOpts: LINE_COLORS.map(c => ({ c, ring: ring(LG && LG.c === c), go: () => this.setLineProp('color', c) })),
+      labels: s.conns.filter(c => c.label && c.id !== s.labelEdit).map(c => { const L = this.lineGeo('c:' + c.id, G); return L ? { key: 'c:' + c.id, x: L.mid.x, y: L.mid.y, text: c.label, c: c.color === '#B9BCC8' ? '#5A5872' : c.color, ring: s.selLine === 'c:' + c.id ? '#4F6BD8' : 'rgba(43,42,85,.12)' } : null; }).filter(Boolean),
+      labelEditing: !!s.labelEdit, labelRef: this.labelRef, labelText: s.labelText || '', onLabelChange: this.onLabelChange, onLabelKey: this.onLabelKey, commitLabel: this.commitLabel,
+      ...(() => { const L = s.labelEdit ? this.lineGeo('c:' + s.labelEdit, G) : null; return { labelX: L ? L.mid.x : 0, labelY: L ? L.mid.y : 0, labelW: Math.max(90, (s.labelText || '').length * 7 + 30) }; })(),
+      addLabel: () => s.selLine && this.startLabel(s.selLine.slice(2)),
+      endsOn: !!LG && !!s.selLine && s.selLine.startsWith('c:') && t === 'select' && !s.cprev, endA: LG && LG.a ? LG.a : { x: 0, y: 0 }, endB: LG && LG.b ? LG.b : { x: 0, y: 0 },
+      isConnSel: !!s.selLine && s.selLine.startsWith('c:'), arrowBg: LG && LG.src.arrow ? '#E6E8EE' : 'transparent', toggleArrow: () => this.setLineProp('arrow', !(LG && LG.src.arrow)),
+      showStickyOpts: t === 'sticky' && this.props.tray !== 'external', stickyOpts: STICKY.map(c => ({ bg: c, ring: [s.stickyFill === c ? ring(true) : '', c === '#FFFFFF' ? 'inset 0 0 0 1px #D6D6DE' : ''].filter(Boolean).join(',') || 'none', go: () => this.setState({ stickyFill: c }) })),
+      showShapeOpts: t === 'shape' && this.props.tray !== 'external', shapeOpts: SHAPES.map(([k, ic, name]) => ({ ic: 'ph ph-' + ic, t: name, bg: s.shape === k ? '#E6E8EE' : 'transparent', go: () => this.setState({ shape: k }) })),
+      tb, tg, stickyY: t === 'sticky' ? 8 : 18, stickyNow: s.stickyFill
+    };
+  }
+}
+</script>
+</body>
+</html>

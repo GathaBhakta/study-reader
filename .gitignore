@@ -4,3 +4,6 @@ app/vendor/
 app/fonts.css
 dist-next/
 dist-next2/
+
+__pycache__/
+*.bak

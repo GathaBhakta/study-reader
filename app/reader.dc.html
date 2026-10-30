@@ -6,6 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'">
 <title>Study Reader</title>
 <link rel="stylesheet" href="./fonts.css">
+<link rel="stylesheet" href="./vendor/phosphor/style.css">
 <style>x-dc{display:none!important}html,body{margin:0;height:100%;background:#F0F0F3}@media (prefers-color-scheme:dark){html,body{background:#111118}}</style>
 <script src="./vendor/react.production.min.js"></script>
 <script src="./vendor/react-dom.production.min.js"></script>
@@ -262,7 +263,7 @@ textarea::placeholder,input::placeholder{color:#5A5872}
         <sc-if value="{{ isThumbs }}">
           <div style="flex:1;overflow:auto;padding:0 16px 24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-content:start">
             <sc-for list="{{ thumbs }}" as="th">
-              <button onClick="{{ th.onClick }}" title="Page {{ th.n }}" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:0;border:0;background:transparent;cursor:pointer">
+              <button onClick="{{ th.onClick }}" draggable="true" onDragStart="{{ th.onDrag }}" title="Page {{ th.n }} · drag onto the board" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:0;border:0;background:transparent;cursor:pointer">
                 <div style="width:100%;aspect-ratio:{{ th.ratio }};border-radius:6px;overflow:hidden;background:#FFFFFF;outline:{{ th.ring }};outline-offset:2px;box-shadow:0 1px 2px rgba(43,42,85,.08),0 4px 12px rgba(43,42,85,.06);position:relative">
                   <sc-if value="{{ th.ready }}">{{ th.img }}</sc-if>
                   <sc-if value="{{ th.bm }}"><div style="position:absolute;right:6px;top:0"><dc-import name="Bookmark Ribbon" w="{{ 14 }}" fill="{{ th.rib.fill }}" color="{{ th.rib.color }}" ink="{{ th.rib.ink }}" dark="{{ th.rib.dark }}" slot="sr-bm-image" editable="{{ false }}" shadow="{{ false }}" hint-size="14px,20px"></dc-import></div></sc-if>
@@ -314,7 +315,8 @@ textarea::placeholder,input::placeholder{color:#5A5872}
       </div>
     </sc-if>
 
-    <div style="flex:1;min-width:0;position:relative;display:flex;flex-direction:column">
+    <div ref="{{ wsRef }}" style="flex:1;min-width:0;position:relative;display:flex;user-select:{{ wsSelect }}">
+    <div onPointerDownCapture="{{ focusPage }}" style="flex:1;min-width:0;position:relative;display:{{ viewerDisp }};flex-direction:column">
       <sc-if value="{{ hasJb }}">
         <div data-keep="1" data-pop="1" style="position:absolute;left:50%;top:16px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;z-index:25">
           <div role="group" aria-label="Jump back" onKeyDown="{{ jbKey }}" style="height:44px;display:flex;align-items:center;gap:4px;padding:0 4px 0 6px;border-radius:22px;background:var(--ink);color:var(--on-ink);box-shadow:0 8px 24px rgba(43,42,85,.22);white-space:nowrap">
@@ -378,7 +380,7 @@ textarea::placeholder,input::placeholder{color:#5A5872}
 
             <div style="position:absolute;left:0;top:0;width:0;height:0">
               <sc-for list="{{ hlRects }}" as="r">
-                <div data-pop="1" onClick="{{ r.onClick }}" style="position:absolute;left:{{ r.x }}px;top:{{ r.y }}px;width:{{ r.w }}px;height:{{ r.h }}px;background:{{ r.bg }};border-bottom:{{ r.bb }} solid {{ r.bc }};box-shadow:{{ r.ring }};border-radius:2px;mix-blend-mode:multiply;cursor:pointer;pointer-events:{{ r.pe }}"></div>
+                <div data-pop="1" data-hl="1" draggable="true" onDragStart="{{ r.onDrag }}" title="Click for options · drag onto the board" onClick="{{ r.onClick }}" style="position:absolute;left:{{ r.x }}px;top:{{ r.y }}px;width:{{ r.w }}px;height:{{ r.h }}px;background:{{ r.bg }};border-bottom:{{ r.bb }} solid {{ r.bc }};box-shadow:{{ r.ring }};border-radius:2px;mix-blend-mode:multiply;cursor:pointer;pointer-events:{{ r.pe }}"></div>
               </sc-for>
               <sc-for list="{{ searchRects }}" as="r">
                 <div style="position:absolute;left:{{ r.x }}px;top:{{ r.y }}px;width:{{ r.w }}px;height:{{ r.h }}px;background:{{ r.bg }};outline:1.5px solid #C9A64A;border-radius:2px;mix-blend-mode:multiply;pointer-events:none"></div>
@@ -459,6 +461,7 @@ textarea::placeholder,input::placeholder{color:#5A5872}
                   <button onClick="{{ selMenu.onNew }}" title="New tag" style="width:30px;height:30px;border-radius:50%;border:0;background:transparent;cursor:pointer;display:grid;place-items:center" style-hover="background:var(--fill)"><div style="width:18px;height:18px;border-radius:50%;border:1.5px dashed var(--text-3);display:grid;place-items:center"><svg width="12" height="12" viewBox="0 0 32 32" style="fill:currentColor;stroke:none"><path d="M28 16C28 16.2652 27.8946 16.5196 27.7071 16.7071C27.5196 16.8946 27.2652 17 27 17H17V27C17 27.2652 16.8946 27.5196 16.7071 27.7071C16.5196 27.8946 16.2652 28 16 28C15.7348 28 15.4804 27.8946 15.2929 27.7071C15.1054 27.5196 15 27.2652 15 27V17H5C4.73478 17 4.48043 16.8946 4.29289 16.7071C4.10536 16.5196 4 16.2652 4 16C4 15.7348 4.10536 15.4804 4.29289 15.2929C4.48043 15.1054 4.73478 15 5 15H15V5C15 4.73478 15.1054 4.48043 15.2929 4.29289C15.4804 4.10536 15.7348 4 16 4C16.2652 4 16.5196 4.10536 16.7071 4.29289C16.8946 4.48043 17 4.73478 17 5V15H27C27.2652 15 27.5196 15.1054 27.7071 15.2929C27.8946 15.4804 28 15.7348 28 16Z"></path></svg></div></button>
                   <div style="width:1px;height:22px;background:var(--line);margin:0 4px"></div>
                   <button onClick="{{ selMenu.onNote }}" style="height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;cursor:pointer;font-size:12.5px" style-hover="background:var(--fill)">Highlight + note</button>
+                  <button onClick="{{ selMenu.onBoard }}" style="height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;cursor:pointer;font-size:12.5px" style-hover="background:var(--fill)">Add to board</button>
                   <button onClick="{{ selMenu.onCopy }}" style="height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;cursor:pointer;font-size:12.5px" style-hover="background:var(--fill)">Copy</button>
                 </div>
               </div>
@@ -474,6 +477,7 @@ textarea::placeholder,input::placeholder{color:#5A5872}
                   <div style="width:1px;height:22px;background:var(--line);margin:0 4px"></div>
                   <div style="font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);padding:0 6px">{{ hlPop.catName }}</div>
                   <button onClick="{{ hlPop.onNote }}" style="height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;cursor:pointer;font-size:12.5px" style-hover="background:var(--fill)">{{ hlPop.noteLabel }}</button>
+                  <button onClick="{{ hlPop.onBoard }}" style="height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;cursor:pointer;font-size:12.5px" style-hover="background:var(--fill)">Add to board</button>
                   <button onClick="{{ hlPop.onCopy }}" style="height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;cursor:pointer;font-size:12.5px" style-hover="background:var(--fill)">Copy</button>
                   <button onClick="{{ hlPop.onDel }}" style="height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;cursor:pointer;font-size:12.5px;color:var(--danger)" style-hover="background:var(--danger-bg)">{{ hlPop.delLabel }}</button>
                 </div>
@@ -483,128 +487,16 @@ textarea::placeholder,input::placeholder{color:#5A5872}
             <sc-if value="{{ placing }}">
               <div data-pop="1" onClick="{{ placeAt }}" style="position:absolute;inset:0;cursor:crosshair;z-index:40"></div>
             </sc-if>
+            <sc-if value="{{ snipOn }}">
+              <div data-pop="1" onPointerDown="{{ snipDown }}" style="position:absolute;inset:0;cursor:crosshair;z-index:45;background:rgba(43,42,85,.04);touch-action:none">
+                <sc-if value="{{ hasSnipR }}">
+                  <div style="position:absolute;left:{{ snipR.x }}px;top:{{ snipR.y }}px;width:{{ snipR.w }}px;height:{{ snipR.h }}px;border:2px dashed #2B2A55;background:rgba(43,42,85,.06);box-shadow:0 0 0 9999px rgba(43,42,85,.12)"></div>
+                </sc-if>
+              </div>
+            </sc-if>
           </div>
         </div>
       </div>
-
-      <sc-if value="{{ hasDoc }}">
-      <div style="position:absolute;left:50%;bottom:16px;transform:translateX(-50%);max-width:calc(100% - 32px);width:max-content;display:flex;align-items:center;justify-content:center;gap:16px;padding:4px 8px;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 2px 6px rgba(43,42,85,.06),0 12px 32px rgba(43,42,85,.10);flex-wrap:wrap;z-index:20">
-        <div style="display:flex;align-items:center;gap:2px">
-          <button onClick="{{ t.select }}" title="Select text (V)" style="width:48px;height:48px;border:0;border-radius:14px;background:{{ tb.select }};cursor:pointer;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 32 32" style="fill:currentColor;stroke:none"><path d="M20.9999 16.5863L26.7599 14.375L26.8011 14.3588C27.1698 14.1953 27.4804 13.9242 27.6922 13.581C27.9041 13.2379 28.0072 12.8387 27.9882 12.4359C27.9691 12.0331 27.8287 11.6455 27.5854 11.3238C27.3421 11.0022 27.0073 10.7617 26.6249 10.6337L6.61488 4.1C6.26474 3.98541 5.88969 3.97007 5.53137 4.05569C5.17304 4.14131 4.84544 4.32455 4.58493 4.58505C4.32442 4.84556 4.14119 5.17316 4.05557 5.53149C3.96995 5.88982 3.98528 6.26486 4.09988 6.615L10.6336 26.625C10.7568 27.0112 10.9956 27.3502 11.3178 27.5961C11.6399 27.842 12.0299 27.983 12.4349 28H12.5324C12.9208 28.0014 13.3011 27.8884 13.6258 27.6753C13.9505 27.4621 14.2054 27.1582 14.3586 26.8013L14.3749 26.76L16.5861 21L22.9999 27.4137C23.1856 27.5995 23.4061 27.7469 23.6488 27.8474C23.8915 27.948 24.1516 27.9997 24.4143 27.9997C24.6769 27.9997 24.937 27.948 25.1797 27.8474C25.4224 27.7469 25.6429 27.5995 25.8286 27.4137L27.4136 25.8288C27.5994 25.643 27.7468 25.4225 27.8473 25.1798C27.9478 24.9372 27.9996 24.6771 27.9996 24.4144C27.9996 24.1517 27.9478 23.8916 27.8473 23.6489C27.7468 23.4062 27.5994 23.1857 27.4136 23L20.9999 16.5863ZM24.4136 26L17.9999 19.5863C17.7694 19.3554 17.486 19.1844 17.1744 19.0882C16.8627 18.9919 16.5322 18.9734 16.2118 19.0342C15.8913 19.0949 15.5906 19.2332 15.3357 19.4368C15.0809 19.6404 14.8798 19.9033 14.7499 20.2025C14.7499 20.2162 14.7386 20.23 14.7336 20.2425L12.5274 25.9925L5.99988 6L25.9811 12.525L20.2374 14.73L20.1974 14.7463C19.8982 14.8762 19.6353 15.0773 19.4317 15.3321C19.228 15.5869 19.0898 15.8877 19.0291 16.2081C18.9683 16.5286 18.9868 16.8591 19.083 17.1708C19.1793 17.4824 19.3503 17.7658 19.5811 17.9963L25.9999 24.4137L24.4136 26Z"></path></svg></button>
-          <div style="position:relative;display:flex;align-items:center">
-            <button onClick="{{ t.highlight }}" title="Highlight text (H)" style="width:48px;height:48px;border:0;border-radius:14px;background:{{ tb.highlight }};cursor:pointer;display:grid;place-items:center;position:relative"><svg width="22" height="22" viewBox="0 0 32 32" style="fill:currentColor;stroke:none"><path d="M31.7075 13.2925C31.6147 13.1995 31.5044 13.1258 31.383 13.0754C31.2616 13.0251 31.1315 12.9992 31 12.9992C30.8686 12.9992 30.7385 13.0251 30.6171 13.0754C30.4957 13.1258 30.3854 13.1995 30.2925 13.2925L24 19.5863L13.4138 9.00001L19.7075 2.70751C19.8004 2.6146 19.8741 2.5043 19.9244 2.3829C19.9747 2.26151 20.0006 2.1314 20.0006 2.00001C20.0006 1.86861 19.9747 1.7385 19.9244 1.61711C19.8741 1.49572 19.8004 1.38542 19.7075 1.29251C19.6146 1.1996 19.5043 1.1259 19.3829 1.07561C19.2615 1.02533 19.1314 0.999451 19 0.999451C18.8686 0.999451 18.7385 1.02533 18.6171 1.07561C18.4957 1.1259 18.3854 1.1996 18.2925 1.29251L12 7.58626C11.6975 7.88889 11.4999 8.2806 11.4365 8.70382C11.373 9.12704 11.447 9.55945 11.6475 9.93751L9.00004 12.5863C8.62525 12.9613 8.41471 13.4698 8.41471 14C8.41471 14.5302 8.62525 15.0387 9.00004 15.4138L9.58629 16L2.29254 23.2925C2.1719 23.4131 2.0841 23.5625 2.03748 23.7265C1.99086 23.8905 1.98697 24.0638 2.02618 24.2298C2.06538 24.3957 2.14639 24.5489 2.26149 24.6748C2.37659 24.8006 2.52196 24.8949 2.68379 24.9488L11.6838 27.9488C11.7857 27.983 11.8925 28.0003 12 28C12.1314 28.0001 12.2615 27.9743 12.3829 27.9241C12.5043 27.874 12.6146 27.8003 12.7075 27.7075L17 23.4138L17.5863 24C17.9613 24.3748 18.4698 24.5853 19 24.5853C19.5302 24.5853 20.0388 24.3748 20.4138 24L23.0625 21.3525C23.4406 21.553 23.873 21.627 24.2962 21.5636C24.7194 21.5001 25.1112 21.3026 25.4138 21L31.7075 14.7075C31.8005 14.6146 31.8743 14.5043 31.9246 14.3829C31.9749 14.2615 32.0008 14.1314 32.0008 14C32.0008 13.8686 31.9749 13.7385 31.9246 13.6171C31.8743 13.4957 31.8005 13.3854 31.7075 13.2925ZM11.73 25.8563L4.85504 23.5625L11 17.4138L15.5863 22L11.73 25.8563ZM19 22.5863L10.4138 14L13 11.4138L21.5863 20L19 22.5863Z"></path></svg><div style="position:absolute;left:14px;right:14px;bottom:8px;height:4px;border-radius:2px;background:{{ curCatFill }};border:1px solid {{ curCatDeep }}"></div></button>
-            <button data-keep="1" onClick="{{ toggleHlMenu }}" title="Highlighter tags and colours" style="width:16px;height:48px;margin-left:-4px;border:0;border-radius:10px;background:transparent;cursor:pointer;display:grid;place-items:center;color:var(--text-2)" style-hover="background:var(--fill)"><svg width="10" height="10" viewBox="0 0 32 32" style="fill:currentColor;stroke:none"><path d="M26.7075 12.7074L16.7075 22.7074C16.6146 22.8004 16.5043 22.8742 16.3829 22.9245C16.2615 22.9748 16.1314 23.0007 16 23.0007C15.8686 23.0007 15.7385 22.9748 15.6171 22.9245C15.4957 22.8742 15.3854 22.8004 15.2925 22.7074L5.29251 12.7074C5.10487 12.5198 4.99945 12.2653 4.99945 11.9999C4.99945 11.7346 5.10487 11.4801 5.29251 11.2924C5.48015 11.1048 5.73464 10.9994 6.00001 10.9994C6.26537 10.9994 6.51987 11.1048 6.70751 11.2924L16 20.5862L25.2925 11.2924C25.3854 11.1995 25.4957 11.1258 25.6171 11.0756C25.7385 11.0253 25.8686 10.9994 26 10.9994C26.1314 10.9994 26.2615 11.0253 26.3829 11.0756C26.5043 11.1258 26.6146 11.1995 26.7075 11.2924C26.8004 11.3854 26.8741 11.4957 26.9244 11.617C26.9747 11.7384 27.0006 11.8686 27.0006 11.9999C27.0006 12.1313 26.9747 12.2614 26.9244 12.3828C26.8741 12.5042 26.8004 12.6145 26.7075 12.7074Z"></path></svg></button>
-            <sc-if value="{{ hlMenu }}">
-            <div data-keep="1" style="position:absolute;left:0;bottom:calc(100% + 14px);z-index:30;width:236px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.18)">
-              <div style="font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);padding:6px 8px 4px">Highlighter · tag &amp; colour</div>
-              <sc-for list="{{ hlMenuItems }}" as="m">
-                <button onClick="{{ m.onClick }}" style="width:100%;height:34px;display:flex;align-items:center;gap:9px;padding:0 8px;border:0;border-radius:8px;background:{{ m.bg }};color:var(--text);cursor:pointer;font-size:12.5px;text-align:left" style-hover="background:var(--fill)">
-                  <div style="width:16px;height:16px;flex:none;border-radius:50%;background:{{ m.dotFill }};border:1.5px solid {{ m.dotDeep }};display:grid;place-items:center;color:{{ m.deep }};font-size:{{ m.markSize }}px;line-height:1">{{ m.mark }}</div>
-                  <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ m.name }}</span>
-                  <svg width="13" height="13" viewBox="0 0 32 32" style="opacity:{{ m.tick }};fill:currentColor;stroke:none"><path d="M28.7076 9.70751L12.7076 25.7075C12.6147 25.8005 12.5044 25.8742 12.383 25.9246C12.2616 25.9749 12.1315 26.0008 12.0001 26.0008C11.8687 26.0008 11.7385 25.9749 11.6171 25.9246C11.4957 25.8742 11.3854 25.8005 11.2926 25.7075L4.29257 18.7075C4.10493 18.5199 3.99951 18.2654 3.99951 18C3.99951 17.7346 4.10493 17.4801 4.29257 17.2925C4.48021 17.1049 4.7347 16.9994 5.00007 16.9994C5.26543 16.9994 5.51993 17.1049 5.70757 17.2925L12.0001 23.5863L27.2926 8.29251C27.4802 8.10487 27.7347 7.99945 28.0001 7.99945C28.2654 7.99945 28.5199 8.10487 28.7076 8.29251C28.8952 8.48015 29.0006 8.73464 29.0006 9.00001C29.0006 9.26537 28.8952 9.51987 28.7076 9.70751Z"></path></svg>
-                </button>
-              </sc-for>
-              <button onClick="{{ hlMenuNew }}" style="width:100%;height:34px;display:flex;align-items:center;gap:9px;padding:0 8px;border:0;border-top:1px solid var(--line);border-radius:0 0 8px 8px;margin-top:4px;background:transparent;color:var(--text);cursor:pointer;font-size:12.5px;text-align:left" style-hover="background:var(--fill)"><svg width="16" height="16" viewBox="0 0 32 32" style="fill:currentColor;stroke:none"><path d="M28 16C28 16.2652 27.8946 16.5196 27.7071 16.7071C27.5196 16.8946 27.2652 17 27 17H17V27C17 27.2652 16.8946 27.5196 16.7071 27.7071C16.5196 27.8946 16.2652 28 16 28C15.7348 28 15.4804 27.8946 15.2929 27.7071C15.1054 27.5196 15 27.2652 15 27V17H5C4.73478 17 4.48043 16.8946 4.29289 16.7071C4.10536 16.5196 4 16.2652 4 16C4 15.7348 4.10536 15.4804 4.29289 15.2929C4.48043 15.1054 4.73478 15 5 15H15V5C15 4.73478 15.1054 4.48043 15.2929 4.29289C15.4804 4.10536 15.7348 4 16 4C16.2652 4 16.5196 4.10536 16.7071 4.29289C16.8946 4.48043 17 4.73478 17 5V15H27C27.2652 15 27.5196 15.1054 27.7071 15.2929C27.8946 15.4804 28 15.7348 28 16Z"></path></svg>New tag…</button>
-            </div>
-          </sc-if>
-          </div>
-          <div style="position:relative;display:flex;align-items:center">
-            <button onClick="{{ t.pen }}" title="Pen (P)" style="width:48px;height:48px;border:0;border-radius:14px;background:{{ tb.pen }};cursor:pointer;display:grid;place-items:center;position:relative"><svg width="22" height="22" viewBox="0 0 32 32" style="fill:currentColor;stroke:none"><path d="M31 11.585C31.0008 11.3222 30.9494 11.0619 30.8488 10.8192C30.7481 10.5765 30.6002 10.3563 30.4137 10.1712L21.8287 1.58497C21.643 1.39921 21.4225 1.25185 21.1798 1.15131C20.9371 1.05077 20.677 0.999023 20.4143 0.999023C20.1516 0.999023 19.8915 1.05077 19.6489 1.15131C19.4062 1.25185 19.1857 1.39921 19 1.58497L15.4462 5.13872L8.19621 7.85997C7.86671 7.98285 7.57527 8.19013 7.35107 8.46106C7.12687 8.73199 6.97778 9.05705 6.91871 9.40372L4.01371 26.835C3.98974 26.9783 3.99727 27.1251 4.0358 27.2651C4.07432 27.4052 4.1429 27.5352 4.23677 27.6461C4.33064 27.757 4.44754 27.8461 4.57934 27.9072C4.71114 27.9683 4.85468 28 4.99996 28C5.05523 27.9997 5.1104 27.9951 5.16496 27.9862L22.595 25.0812C22.9412 25.0234 23.2661 24.8755 23.5371 24.6524C23.8081 24.4292 24.0156 24.1387 24.1387 23.81L26.86 16.56L30.4137 13C30.6003 12.8147 30.7483 12.5943 30.8489 12.3513C30.9495 12.1084 31.0009 11.8479 31 11.585ZM22.2662 23.1087L7.91496 25.5L13.8362 19.5787C14.5758 19.9784 15.4345 20.0986 16.2553 19.9172C17.0762 19.7359 17.8044 19.2651 18.3067 18.591C18.809 17.917 19.052 17.0846 18.9911 16.2462C18.9302 15.4077 18.5696 14.6192 17.9752 14.0248C17.3807 13.4303 16.5922 13.0697 15.7538 13.0088C14.9153 12.9479 14.0829 13.1909 13.4089 13.6932C12.7348 14.1955 12.2641 14.9237 12.0827 15.7446C11.9014 16.5654 12.0215 17.4242 12.4212 18.1637L6.49996 24.0875L8.89121 9.73247L15.75 7.16122L24.8375 16.25L22.2662 23.1087ZM14 16.5C14 16.2033 14.0879 15.9133 14.2528 15.6666C14.4176 15.4199 14.6518 15.2277 14.9259 15.1142C15.2 15.0006 15.5016 14.9709 15.7926 15.0288C16.0836 15.0867 16.3508 15.2295 16.5606 15.4393C16.7704 15.6491 16.9133 15.9164 16.9711 16.2073C17.029 16.4983 16.9993 16.7999 16.8858 17.074C16.7722 17.3481 16.58 17.5824 16.3333 17.7472C16.0866 17.912 15.7966 18 15.5 18C15.1021 18 14.7206 17.8419 14.4393 17.5606C14.158 17.2793 14 16.8978 14 16.5ZM26 14.585L17.4137 5.99997L20.4137 2.99997L29 11.585L26 14.585Z"></path></svg><div style="position:absolute;right:8px;bottom:8px;width:8px;height:8px;border-radius:50%;background:{{ curInk }}"></div></button>
-            <button data-keep="1" onClick="{{ togglePenMenu }}" title="Pen ink and nib" style="width:16px;height:48px;margin-left:-4px;border:0;border-radius:10px;background:transparent;cursor:pointer;display:grid;place-items:center;color:var(--text-2)" style-hover="background:var(--fill)"><svg width="10" height="10" viewBox="0 0 32 32" style="fill:currentColor;stroke:none"><path d="M26.7075 12.7074L16.7075 22.7074C16.6146 22.8004 16.5043 22.8742 16.3829 22.9245C16.2615 22.9748 16.1314 23.0007 16 23.0007C15.8686 23.0007 15.7385 22.9748 15.6171 22.9245C15.4957 22.8742 15.3854 22.8004 15.2925 22.7074L5.29251 12.7074C5.10487 12.5198 4.99945 12.2653 4.99945 11.9999C4.99945 11.7346 5.10487 11.4801 5.29251 11.2924C5.48015 11.1048 5.73464 10.9994 6.00001 10.9994C6.26537 10.9994 6.51987 11.1048 6.70751 11.2924L16 20.5862L25.2925 11.2924C25.3854 11.1995 25.4957 11.1258 25.6171 11.0756C25.7385 11.0253 25.8686 10.9994 26 10.9994C26.1314 10.9994 26.2615 11.0253 26.3829 11.0756C26.5043 11.1258 26.6146 11.1995 26.7075 11.2924C26.8004 11.3854 26.8741 11.4957 26.9244 11.617C26.9747 11.7384 27.0006 11.8686 27.0006 11.9999C27.0006 12.1313 26.9747 12.2614 26.9244 12.3828C26.8741 12.5042 26.8004 12.6145 26.7075 12.7074Z"></path></svg></button>
-            <sc-if value="{{ penMenu }}">
-            <div data-keep="1" style="position:absolute;left:0;bottom:calc(100% + 14px);z-index:30;width:420px;max-width:calc(100vw - 32px);display:grid;grid-template-columns:1fr 1fr;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.18)">
-              <div style="padding:6px;border-right:1px solid var(--line)">
-                <div style="font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);padding:6px 8px 4px">Ink colour</div>
-                <sc-for list="{{ penInkItems }}" as="m">
-                  <button onClick="{{ m.onClick }}" style="width:100%;height:34px;display:flex;align-items:center;gap:9px;padding:0 8px;border:0;border-radius:8px;background:{{ m.bg }};color:var(--text);cursor:pointer;font-size:12.5px;text-align:left" style-hover="background:var(--fill)">
-                    <div style="width:16px;height:16px;flex:none;border-radius:50%;background:{{ m.fill }};border:1.5px solid {{ m.deep }};display:grid;place-items:center;color:{{ m.deep }};font-size:{{ m.markSize }}px;line-height:1">{{ m.mark }}</div>
-                    <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ m.name }}</span>
-                    <svg width="13" height="13" viewBox="0 0 32 32" style="opacity:{{ m.tick }};fill:currentColor;stroke:none"><path d="M28.7076 9.70751L12.7076 25.7075C12.6147 25.8005 12.5044 25.8742 12.383 25.9246C12.2616 25.9749 12.1315 26.0008 12.0001 26.0008C11.8687 26.0008 11.7385 25.9749 11.6171 25.9246C11.4957 25.8742 11.3854 25.8005 11.2926 25.7075L4.29257 18.7075C4.10493 18.5199 3.99951 18.2654 3.99951 18C3.99951 17.7346 4.10493 17.4801 4.29257 17.2925C4.48021 17.1049 4.7347 16.9994 5.00007 16.9994C5.26543 16.9994 5.51993 17.1049 5.70757 17.2925L12.0001 23.5863L27.2926 8.29251C27.4802 8.10487 27.7347 7.99945 28.0001 7.99945C28.2654 7.99945 28.5199 8.10487 28.7076 8.29251C28.8952 8.48015 29.0006 8.73464 29.0006 9.00001C29.0006 9.26537 28.8952 9.51987 28.7076 9.70751Z"></path></svg>
-                  </button>
-                </sc-for>
-                
-              </div>
-              <div style="padding:6px">
-                <div style="font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);padding:6px 8px 4px">Nib</div>
-                <sc-for list="{{ penNibItems }}" as="m">
-                  <button onClick="{{ m.onClick }}" style="width:100%;height:34px;display:flex;align-items:center;gap:10px;padding:0 8px;border:0;border-radius:8px;background:{{ m.bg }};color:var(--text);cursor:pointer;font-size:12.5px;text-align:left" style-hover="background:var(--fill)">
-                    <div style="width:44px;flex:none;display:flex;align-items:center"><div style="width:100%;height:{{ m.size }}px;border-radius:4px;background:{{ m.inkColor }}"></div></div>
-                    <span style="flex:1">{{ m.name }}</span>
-                    <svg width="13" height="13" viewBox="0 0 32 32" style="opacity:{{ m.tick }};fill:currentColor;stroke:none"><path d="M28.7076 9.70751L12.7076 25.7075C12.6147 25.8005 12.5044 25.8742 12.383 25.9246C12.2616 25.9749 12.1315 26.0008 12.0001 26.0008C11.8687 26.0008 11.7385 25.9749 11.6171 25.9246C11.4957 25.8742 11.3854 25.8005 11.2926 25.7075L4.29257 18.7075C4.10493 18.5199 3.99951 18.2654 3.99951 18C3.99951 17.7346 4.10493 17.4801 4.29257 17.2925C4.48021 17.1049 4.7347 16.9994 5.00007 16.9994C5.26543 16.9994 5.51993 17.1049 5.70757 17.2925L12.0001 23.5863L27.2926 8.29251C27.4802 8.10487 27.7347 7.99945 28.0001 7.99945C28.2654 7.99945 28.5199 8.10487 28.7076 8.29251C28.8952 8.48015 29.0006 8.73464 29.0006 9.00001C29.0006 9.26537 28.8952 9.51987 28.7076 9.70751Z"></path></svg>
-                  </button>
-                </sc-for>
-                <button onClick="{{ togglePenOnly }}" title="Ignore finger and palm touches — draw with stylus only" style="width:100%;height:36px;margin-top:6px;display:flex;align-items:center;gap:8px;padding:0 8px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer;font-size:12.5px;text-align:left">
-                  <div style="width:30px;height:18px;border-radius:9px;background:{{ penOnlyTrack }};position:relative"><div style="position:absolute;top:2px;left:{{ penOnlyKnob }}px;width:14px;height:14px;border-radius:50%;background:var(--surface)"></div></div>Stylus only
-                </button>
-              </div>
-            </div>
-          </sc-if>
-          </div>
-          <button onClick="{{ t.eraser }}" title="Eraser (E)" style="width:48px;height:48px;border:0;border-radius:14px;background:{{ tb.eraser }};cursor:pointer;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 32 32" style="fill:currentColor;stroke:none"><path d="M28.1249 10.05L22.9499 4.87501C22.3873 4.31244 21.6243 3.9964 20.8287 3.9964C20.0331 3.9964 19.2701 4.31244 18.7074 4.87501L3.87495 19.7075C3.31238 20.2701 2.99634 21.0331 2.99634 21.8288C2.99634 22.6244 3.31238 23.3874 3.87495 23.95L7.63245 27.7075C7.72568 27.8006 7.83641 27.8744 7.95825 27.9246C8.0801 27.9748 8.21067 28.0004 8.34245 28H26.9999C27.2652 28 27.5195 27.8947 27.7071 27.7071C27.8946 27.5196 27.9999 27.2652 27.9999 27C27.9999 26.7348 27.8946 26.4804 27.7071 26.2929C27.5195 26.1054 27.2652 26 26.9999 26H16.4124L28.1249 14.2925C28.6875 13.7299 29.0036 12.9669 29.0036 12.1713C29.0036 11.3756 28.6875 10.6126 28.1249 10.05ZM13.5849 26H8.7562L5.2912 22.535C5.1038 22.3475 4.99854 22.0932 4.99854 21.8281C4.99854 21.563 5.1038 21.3088 5.2912 21.1213L11.9999 14.4138L18.5862 21L13.5849 26ZM26.7099 12.875L19.9999 19.5863L13.4137 13L20.1249 6.29251C20.2178 6.19953 20.3281 6.12577 20.4495 6.07545C20.5709 6.02512 20.701 5.99922 20.8324 5.99922C20.9639 5.99922 21.094 6.02512 21.2154 6.07545C21.3368 6.12577 21.4471 6.19953 21.5399 6.29251L26.7124 11.465C26.8998 11.6525 27.0051 11.9068 27.0051 12.1719C27.0051 12.437 26.8998 12.6912 26.7124 12.8788L26.7099 12.875Z"></path></svg></button>
-          <div style="width:1px;height:26px;background:var(--line);margin:0 4px"></div>
-          <div style="position:relative;display:flex;align-items:center">
-            <button onClick="{{ t.note }}" title="Sticky note (N)" style="width:48px;height:48px;border:0;border-radius:14px;background:{{ tb.note }};cursor:pointer;display:grid;place-items:center;position:relative"><svg width="22" height="22" viewBox="0 0 32 32" style="fill:currentColor;stroke:none"><path d="M11 12C11 11.7348 11.1054 11.4804 11.2929 11.2929C11.4804 11.1054 11.7348 11 12 11H20C20.2652 11 20.5196 11.1054 20.7071 11.2929C20.8946 11.4804 21 11.7348 21 12C21 12.2652 20.8946 12.5196 20.7071 12.7071C20.5196 12.8946 20.2652 13 20 13H12C11.7348 13 11.4804 12.8946 11.2929 12.7071C11.1054 12.5196 11 12.2652 11 12ZM12 17H20C20.2652 17 20.5196 16.8946 20.7071 16.7071C20.8946 16.5196 21 16.2652 21 16C21 15.7348 20.8946 15.4804 20.7071 15.2929C20.5196 15.1054 20.2652 15 20 15H12C11.7348 15 11.4804 15.1054 11.2929 15.2929C11.1054 15.4804 11 15.7348 11 16C11 16.2652 11.1054 16.5196 11.2929 16.7071C11.4804 16.8946 11.7348 17 12 17ZM16 19H12C11.7348 19 11.4804 19.1054 11.2929 19.2929C11.1054 19.4804 11 19.7348 11 20C11 20.2652 11.1054 20.5196 11.2929 20.7071C11.4804 20.8946 11.7348 21 12 21H16C16.2652 21 16.5196 20.8946 16.7071 20.7071C16.8946 20.5196 17 20.2652 17 20C17 19.7348 16.8946 19.4804 16.7071 19.2929C16.5196 19.1054 16.2652 19 16 19ZM28 6V19.5863C28.0008 19.849 27.9494 20.1093 27.8488 20.352C27.7482 20.5947 27.6003 20.815 27.4137 21L21 27.4137C20.815 27.6003 20.5947 27.7482 20.352 27.8488C20.1093 27.9494 19.849 28.0008 19.5863 28H6C5.46957 28 4.96086 27.7893 4.58579 27.4142C4.21071 27.0391 4 26.5304 4 26V6C4 5.46957 4.21071 4.96086 4.58579 4.58579C4.96086 4.21071 5.46957 4 6 4H26C26.5304 4 27.0391 4.21071 27.4142 4.58579C27.7893 4.96086 28 5.46957 28 6ZM6 26H19V20C19 19.7348 19.1054 19.4804 19.2929 19.2929C19.4804 19.1054 19.7348 19 20 19H26V6H6V26ZM21 21V24.5875L24.5863 21H21Z"></path></svg><div style="position:absolute;right:8px;bottom:8px;width:8px;height:8px;border-radius:50%;background:{{ curNoteFill }};border:1px solid {{ curNoteDeep }}"></div></button>
-            <button data-keep="1" onClick="{{ toggleNoteMenu }}" title="Note tags and colours" style="width:16px;height:48px;margin-left:-4px;border:0;border-radius:10px;background:transparent;cursor:pointer;display:grid;place-items:center;color:var(--text-2)" style-hover="background:var(--fill)"><svg width="10" height="10" viewBox="0 0 32 32" style="fill:currentColor;stroke:none"><path d="M26.7075 12.7074L16.7075 22.7074C16.6146 22.8004 16.5043 22.8742 16.3829 22.9245C16.2615 22.9748 16.1314 23.0007 16 23.0007C15.8686 23.0007 15.7385 22.9748 15.6171 22.9245C15.4957 22.8742 15.3854 22.8004 15.2925 22.7074L5.29251 12.7074C5.10487 12.5198 4.99945 12.2653 4.99945 11.9999C4.99945 11.7346 5.10487 11.4801 5.29251 11.2924C5.48015 11.1048 5.73464 10.9994 6.00001 10.9994C6.26537 10.9994 6.51987 11.1048 6.70751 11.2924L16 20.5862L25.2925 11.2924C25.3854 11.1995 25.4957 11.1258 25.6171 11.0756C25.7385 11.0253 25.8686 10.9994 26 10.9994C26.1314 10.9994 26.2615 11.0253 26.3829 11.0756C26.5043 11.1258 26.6146 11.1995 26.7075 11.2924C26.8004 11.3854 26.8741 11.4957 26.9244 11.617C26.9747 11.7384 27.0006 11.8686 27.0006 11.9999C27.0006 12.1313 26.9747 12.2614 26.9244 12.3828C26.8741 12.5042 26.8004 12.6145 26.7075 12.7074Z"></path></svg></button>
-            <sc-if value="{{ noteMenu }}">
-            <div data-keep="1" style="position:absolute;left:0;bottom:calc(100% + 14px);z-index:30;width:236px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.18)">
-              <div style="font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);padding:6px 8px 4px">Sticky note · tag &amp; colour</div>
-              <sc-for list="{{ noteMenuItems }}" as="m">
-                <button onClick="{{ m.onClick }}" style="width:100%;height:34px;display:flex;align-items:center;gap:9px;padding:0 8px;border:0;border-radius:8px;background:{{ m.bg }};color:var(--text);cursor:pointer;font-size:12.5px;text-align:left" style-hover="background:var(--fill)">
-                  <div style="width:16px;height:16px;flex:none;border-radius:50%;background:{{ m.dotFill }};border:1.5px solid {{ m.dotDeep }};display:grid;place-items:center;color:{{ m.deep }};font-size:{{ m.markSize }}px;line-height:1">{{ m.mark }}</div>
-                  <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ m.name }}</span>
-                  <svg width="13" height="13" viewBox="0 0 32 32" style="opacity:{{ m.tick }};fill:currentColor;stroke:none"><path d="M28.7076 9.70751L12.7076 25.7075C12.6147 25.8005 12.5044 25.8742 12.383 25.9246C12.2616 25.9749 12.1315 26.0008 12.0001 26.0008C11.8687 26.0008 11.7385 25.9749 11.6171 25.9246C11.4957 25.8742 11.3854 25.8005 11.2926 25.7075L4.29257 18.7075C4.10493 18.5199 3.99951 18.2654 3.99951 18C3.99951 17.7346 4.10493 17.4801 4.29257 17.2925C4.48021 17.1049 4.7347 16.9994 5.00007 16.9994C5.26543 16.9994 5.51993 17.1049 5.70757 17.2925L12.0001 23.5863L27.2926 8.29251C27.4802 8.10487 27.7347 7.99945 28.0001 7.99945C28.2654 7.99945 28.5199 8.10487 28.7076 8.29251C28.8952 8.48015 29.0006 8.73464 29.0006 9.00001C29.0006 9.26537 28.8952 9.51987 28.7076 9.70751Z"></path></svg>
-                </button>
-              </sc-for>
-              <button onClick="{{ noteMenuNew }}" style="width:100%;height:34px;display:flex;align-items:center;gap:9px;padding:0 8px;border:0;border-top:1px solid var(--line);border-radius:0 0 8px 8px;margin-top:4px;background:transparent;color:var(--text);cursor:pointer;font-size:12.5px;text-align:left" style-hover="background:var(--fill)"><svg width="16" height="16" viewBox="0 0 32 32" style="fill:currentColor;stroke:none"><path d="M28 16C28 16.2652 27.8946 16.5196 27.7071 16.7071C27.5196 16.8946 27.2652 17 27 17H17V27C17 27.2652 16.8946 27.5196 16.7071 27.7071C16.5196 27.8946 16.2652 28 16 28C15.7348 28 15.4804 27.8946 15.2929 27.7071C15.1054 27.5196 15 27.2652 15 27V17H5C4.73478 17 4.48043 16.8946 4.29289 16.7071C4.10536 16.5196 4 16.2652 4 16C4 15.7348 4.10536 15.4804 4.29289 15.2929C4.48043 15.1054 4.73478 15 5 15H15V5C15 4.73478 15.1054 4.48043 15.2929 4.29289C15.4804 4.10536 15.7348 4 16 4C16.2652 4 16.5196 4.10536 16.7071 4.29289C16.8946 4.48043 17 4.73478 17 5V15H27C27.2652 15 27.5196 15.1054 27.7071 15.2929C27.8946 15.4804 28 15.7348 28 16Z"></path></svg>New tag…</button>
-            </div>
-          </sc-if>
-          </div>
-          <button onClick="{{ t.text }}" title="Type on page (T)" style="width:48px;height:48px;border:0;border-radius:14px;background:{{ tb.text }};cursor:pointer;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 32 32" style="fill:currentColor;stroke:none"><path d="M26 7V11C26 11.2652 25.8946 11.5196 25.7071 11.7071C25.5196 11.8946 25.2652 12 25 12C24.7348 12 24.4804 11.8946 24.2929 11.7071C24.1054 11.5196 24 11.2652 24 11V8H17V24H20C20.2652 24 20.5196 24.1054 20.7071 24.2929C20.8946 24.4804 21 24.7348 21 25C21 25.2652 20.8946 25.5196 20.7071 25.7071C20.5196 25.8946 20.2652 26 20 26H12C11.7348 26 11.4804 25.8946 11.2929 25.7071C11.1054 25.5196 11 25.2652 11 25C11 24.7348 11.1054 24.4804 11.2929 24.2929C11.4804 24.1054 11.7348 24 12 24H15V8H8V11C8 11.2652 7.89464 11.5196 7.70711 11.7071C7.51957 11.8946 7.26522 12 7 12C6.73478 12 6.48043 11.8946 6.29289 11.7071C6.10536 11.5196 6 11.2652 6 11V7C6 6.73478 6.10536 6.48043 6.29289 6.29289C6.48043 6.10536 6.73478 6 7 6H25C25.2652 6 25.5196 6.10536 25.7071 6.29289C25.8946 6.48043 26 6.73478 26 7Z"></path></svg></button>
-          <button onClick="{{ t.sign }}" title="Signature (S)" style="width:48px;height:48px;border:0;border-radius:14px;background:{{ tb.sign }};cursor:pointer;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 32 32" style="fill:currentColor;stroke:none"><path d="M29 21H7.9825C8.315 20.345 8.64875 19.6712 8.9825 18.9862C10.8575 19.1925 13.055 17.8888 15.565 15.0938C16.19 16.7762 17.3712 18.96 19.3875 19C20.52 19.0225 21.6512 18.35 22.815 16.9538C23.6637 17.9688 25.4125 19 29 19C29.2652 19 29.5196 18.8946 29.7071 18.7071C29.8946 18.5196 30 18.2652 30 18C30 17.7348 29.8946 17.4804 29.7071 17.2929C29.5196 17.1054 29.2652 17 29 17C25.1962 17 24.0712 15.6938 24 14.9862C24.0113 14.7716 23.9501 14.5595 23.8263 14.3838C23.7026 14.2081 23.5234 14.0791 23.3175 14.0175C23.1036 13.9532 22.8745 13.9611 22.6656 14.04C22.4566 14.1188 22.2794 14.2642 22.1612 14.4537C20.6525 16.7712 19.7387 17.0075 19.4212 17C18.3887 16.98 17.3387 14.56 16.9787 12.8225C16.9403 12.6364 16.8497 12.4651 16.7174 12.3287C16.5852 12.1922 16.4168 12.0963 16.232 12.0521C16.0472 12.0079 15.8536 12.0173 15.674 12.0791C15.4943 12.1409 15.336 12.2527 15.2175 12.4012C12.6925 15.5688 11 16.635 9.94625 16.9112C11.0075 14.5525 11.8 12.4812 12.3075 10.7375C13.16 7.8075 13.2225 5.75875 12.4962 4.475C12.1212 3.8025 11.3287 3 9.73875 3C7.73125 3 6.1475 4.8975 5.3925 8.20625C4.94375 10.17 4.87 12.3575 5.19 14.2063C5.51 16.055 6.17375 17.4 7.13875 18.1987C6.6725 19.1637 6.1975 20.1063 5.735 21H3C2.73478 21 2.48043 21.1054 2.29289 21.2929C2.10535 21.4804 2 21.7348 2 22C2 22.2652 2.10535 22.5196 2.29289 22.7071C2.48043 22.8946 2.73478 23 3 23H4.67625C3.26125 25.625 2.16125 27.455 2.14375 27.485C2.07245 27.5976 2.02439 27.7233 2.00238 27.8548C1.98037 27.9862 1.98486 28.1207 2.01558 28.2504C2.0463 28.3801 2.10264 28.5024 2.18128 28.61C2.25992 28.7176 2.35927 28.8084 2.47351 28.877C2.58774 28.9457 2.71455 28.9908 2.84647 29.0098C2.9784 29.0287 3.11278 29.0211 3.24172 28.9874C3.37066 28.9536 3.49155 28.8945 3.5973 28.8134C3.70305 28.7322 3.79151 28.6308 3.8575 28.515C3.87625 28.4825 5.26625 26.1663 6.945 23H29C29.2652 23 29.5196 22.8946 29.7071 22.7071C29.8946 22.5196 30 22.2652 30 22C30 21.7348 29.8946 21.4804 29.7071 21.2929C29.5196 21.1054 29.2652 21 29 21ZM7.3425 8.65125C7.84 6.4675 8.80375 5 9.73875 5C10.405 5 10.6262 5.2325 10.755 5.45875C11.13 6.125 11.57 8.4825 8.0475 16.2575C7.015 14.8475 6.66375 11.625 7.3425 8.65125Z"></path></svg></button>
-          <div style="width:1px;height:26px;background:var(--line);margin:0 4px"></div>
-          <button onClick="{{ undo }}" title="Undo (Ctrl Z)" style="width:40px;height:46px;border:0;border-radius:14px;background:transparent;cursor:pointer;display:grid;place-items:center;opacity:{{ undoOp }}"><svg width="22" height="22" viewBox="0 0 32 32" style="fill:currentColor;stroke:none"><path d="M29 18C28.9977 20.121 28.1541 22.1545 26.6543 23.6543C25.1545 25.1541 23.121 25.9977 21 26H9.99999C9.73478 26 9.48042 25.8947 9.29289 25.7071C9.10535 25.5196 8.99999 25.2652 8.99999 25C8.99999 24.7348 9.10535 24.4804 9.29289 24.2929C9.48042 24.1054 9.73478 24 9.99999 24H21C22.5913 24 24.1174 23.3679 25.2426 22.2426C26.3679 21.1174 27 19.5913 27 18C27 16.4087 26.3679 14.8826 25.2426 13.7574C24.1174 12.6321 22.5913 12 21 12H6.41374L10.7075 16.2925C10.8951 16.4801 11.0005 16.7346 11.0005 17C11.0005 17.2654 10.8951 17.5199 10.7075 17.7075C10.5199 17.8951 10.2654 18.0006 9.99999 18.0006C9.73463 18.0006 9.48013 17.8951 9.29249 17.7075L3.29249 11.7075C3.19952 11.6146 3.12576 11.5043 3.07543 11.3829C3.02511 11.2615 2.99921 11.1314 2.99921 11C2.99921 10.8686 3.02511 10.7385 3.07543 10.6171C3.12576 10.4957 3.19952 10.3854 3.29249 10.2925L9.29249 4.29251C9.48013 4.10487 9.73463 3.99945 9.99999 3.99945C10.2654 3.99945 10.5199 4.10487 10.7075 4.29251C10.8951 4.48015 11.0005 4.73464 11.0005 5.00001C11.0005 5.26537 10.8951 5.51987 10.7075 5.70751L6.41374 10H21C23.121 10.0023 25.1545 10.8459 26.6543 12.3457C28.1541 13.8455 28.9977 15.879 29 18Z"></path></svg></button>
-          <button onClick="{{ redo }}" title="Redo (Ctrl Shift Z)" style="width:40px;height:46px;border:0;border-radius:14px;background:transparent;cursor:pointer;display:grid;place-items:center;opacity:{{ redoOp }}"><svg width="22" height="22" viewBox="0 0 32 32" style="fill:currentColor;stroke:none"><path d="M21.2925 16.2925L25.5863 12H11C9.4087 12 7.88258 12.6321 6.75736 13.7574C5.63214 14.8826 5 16.4087 5 18C5 19.5913 5.63214 21.1174 6.75736 22.2426C7.88258 23.3679 9.4087 24 11 24H22C22.2652 24 22.5196 24.1054 22.7071 24.2929C22.8946 24.4804 23 24.7348 23 25C23 25.2652 22.8946 25.5196 22.7071 25.7071C22.5196 25.8947 22.2652 26 22 26H11C8.87827 26 6.84344 25.1572 5.34315 23.6569C3.84285 22.1566 3 20.1217 3 18C3 15.8783 3.84285 13.8434 5.34315 12.3432C6.84344 10.8429 8.87827 10 11 10H25.5863L21.2925 5.70751C21.1996 5.6146 21.1259 5.5043 21.0756 5.3829C21.0253 5.26151 20.9994 5.1314 20.9994 5.00001C20.9994 4.86861 21.0253 4.7385 21.0756 4.61711C21.1259 4.49572 21.1996 4.38542 21.2925 4.29251C21.3854 4.1996 21.4957 4.1259 21.6171 4.07561C21.7385 4.02533 21.8686 3.99945 22 3.99945C22.1314 3.99945 22.2615 4.02533 22.3829 4.07561C22.5043 4.1259 22.6146 4.1996 22.7075 4.29251L28.7075 10.2925C28.8005 10.3854 28.8742 10.4957 28.9246 10.6171C28.9749 10.7385 29.0008 10.8686 29.0008 11C29.0008 11.1314 28.9749 11.2615 28.9246 11.3829C28.8742 11.5043 28.8005 11.6146 28.7075 11.7075L22.7075 17.7075C22.5199 17.8951 22.2654 18.0006 22 18.0006C21.7346 18.0006 21.4801 17.8951 21.2925 17.7075C21.1049 17.5199 20.9994 17.2654 20.9994 17C20.9994 16.7346 21.1049 16.4801 21.2925 16.2925Z"></path></svg></button>
-        </div>
-
-        <sc-if value="{{ showTray }}">
-          <div style="display:flex;align-items:center;gap:6px;padding-left:16px;border-left:1px solid var(--line);flex-wrap:wrap">
-            <sc-if value="{{ trayTags }}">
-              <sc-for list="{{ tagChips }}" as="c">
-                <button onClick="{{ c.onClick }}" style="height:36px;display:flex;align-items:center;gap:7px;padding:0 11px 0 8px;border:1px solid {{ c.border }};border-radius:12px;background:{{ c.bg }};cursor:pointer;font-size:12.5px;white-space:nowrap">
-                  <div style="width:16px;height:16px;flex:none;border-radius:50%;background:{{ c.dotFill }};border:1.5px {{ c.bs }} {{ c.dotDeep }};display:grid;place-items:center;color:{{ c.deep }};font-size:{{ c.markSize }}px;line-height:1">{{ c.mark }}</div>{{ c.name }}
-                </button>
-              </sc-for>
-              <button onClick="{{ newTagFromTray }}" title="Create a tag" style="height:36px;display:flex;align-items:center;gap:6px;padding:0 11px 0 8px;border:1px dashed var(--line-3);border-radius:12px;background:transparent;cursor:pointer;font-size:12.5px;white-space:nowrap"><svg width="16" height="16" viewBox="0 0 32 32" style="fill:currentColor;stroke:none"><path d="M28 16C28 16.2652 27.8946 16.5196 27.7071 16.7071C27.5196 16.8946 27.2652 17 27 17H17V27C17 27.2652 16.8946 27.5196 16.7071 27.7071C16.5196 27.8946 16.2652 28 16 28C15.7348 28 15.4804 27.8946 15.2929 27.7071C15.1054 27.5196 15 27.2652 15 27V17H5C4.73478 17 4.48043 16.8946 4.29289 16.7071C4.10536 16.5196 4 16.2652 4 16C4 15.7348 4.10536 15.4804 4.29289 15.2929C4.48043 15.1054 4.73478 15 5 15H15V5C15 4.73478 15.1054 4.48043 15.2929 4.29289C15.4804 4.10536 15.7348 4 16 4C16.2652 4 16.5196 4.10536 16.7071 4.29289C16.8946 4.48043 17 4.73478 17 5V15H27C27.2652 15 27.5196 15.1054 27.7071 15.2929C27.8946 15.4804 28 15.7348 28 16Z"></path></svg>New tag</button>
-            </sc-if>
-            <sc-if value="{{ trayInk }}">
-              <div style="width:1px;height:24px;background:var(--line);margin:0 4px"></div>
-              <sc-for list="{{ inkChips }}" as="c">
-                <button onClick="{{ c.onClick }}" title="Ink" style="width:36px;height:36px;border-radius:50%;border:0;background:{{ c.ring }};cursor:pointer;display:grid;place-items:center"><div style="width:18px;height:18px;border-radius:50%;background:{{ c.color }}"></div></button>
-              </sc-for>
-            </sc-if>
-            <sc-if value="{{ trayPen }}">
-              <div style="width:1px;height:24px;background:var(--line);margin:0 4px"></div>
-              <sc-for list="{{ widthChips }}" as="c">
-                <button onClick="{{ c.onClick }}" title="Nib size" style="width:36px;height:36px;border-radius:12px;border:0;background:{{ c.ring }};cursor:pointer;display:grid;place-items:center"><div style="width:{{ c.size }}px;height:{{ c.size }}px;border-radius:50%;background:var(--text)"></div></button>
-              </sc-for>
-              <div style="width:1px;height:24px;background:var(--line);margin:0 4px"></div>
-              <button onClick="{{ togglePenOnly }}" title="Ignore finger and palm touches — draw with stylus only" style="height:36px;display:flex;align-items:center;gap:8px;padding:0 10px;border:0;border-radius:12px;background:transparent;cursor:pointer;font-size:12.5px;white-space:nowrap">
-                <div style="width:30px;height:18px;border-radius:9px;background:{{ penOnlyTrack }};position:relative"><div style="position:absolute;top:2px;left:{{ penOnlyKnob }}px;width:14px;height:14px;border-radius:50%;background:var(--surface)"></div></div>
-                Stylus only
-              </button>
-            </sc-if>
-            <sc-if value="{{ trayEraser }}">
-              <div style="font-size:12.5px;color:var(--text-2);padding:0 6px">Drag across ink or highlighted words to erase</div>
-              <button onClick="{{ clearPageInk }}" style="height:36px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:transparent;cursor:pointer;font-size:12.5px">Clear ink on this page</button>
-            </sc-if>
-            <sc-if value="{{ traySign }}">
-              <div style="font-size:12.5px;color:var(--text-2);padding:0 6px">Click on the page to place your signature</div>
-              <button onClick="{{ openSign }}" style="height:36px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:transparent;cursor:pointer;font-size:12.5px">Change signature</button>
-            </sc-if>
-          </div>
-        </sc-if>
-      </div>
-      </sc-if>
 
   <sc-if value="{{ hasNudge }}">
     <div role="status" style="position:absolute;left:50%;{{ nudgePos }};transform:translateX(-50%);z-index:90;width:384px;max-width:calc(100% - 32px);background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;gap:12px;box-shadow:0 12px 32px rgba(43,42,85,.14)">
@@ -666,6 +558,136 @@ textarea::placeholder,input::placeholder{color:#5A5872}
           </div>
         </div>
       </sc-if>
+    </div>
+
+    <div onPointerDown="{{ splitDown }}" onDoubleClick="{{ splitReset }}" title="Drag to resize · double-click to reset" style="display:{{ divDisp }};width:11px;margin:0 -5px;flex:none;position:relative;z-index:6;cursor:col-resize;touch-action:none">
+      <div style="position:absolute;left:5px;top:0;bottom:0;width:1px;background:{{ divLine }}"></div>
+      <div style="position:absolute;left:3px;top:50%;width:5px;height:40px;margin-top:-20px;border-radius:3px;background:{{ divGrip }};transition:background .15s"></div>
+    </div>
+    <div data-board="1" onPointerDownCapture="{{ focusBoard }}" style="flex:{{ boardFlex }};min-width:0;display:{{ boardDisp }};flex-direction:column;background:var(--surface)">
+      <div style="flex:1;min-height:0;min-width:0;position:relative"><dc-import name="Study Board v2" channel="R" tray="external" storage-key="{{ boardKey }}" notes="{{ boardNotes }}" on-snip="{{ boardSnip }}" on-open-page="{{ boardOpenPage }}" snip-on="{{ snipOn }}" display-font="{{ fDisplay }}" ui-font="{{ fUi }}" hint="{{ boardHint }}" hint-size="100%,100%" style="position:absolute;inset:0;width:100%;height:100%"></dc-import></div>
+    </div>
+
+      <sc-if value="{{ hasDoc }}">
+      <div style="position:absolute;left:50%;bottom:92px;z-index:29;transform:translate(-50%, {{ optY }}px);opacity:{{ optOp }};pointer-events:{{ optPE }};transition:transform .28s cubic-bezier(.2,.8,.2,1), opacity .2s ease;max-width:calc(100% - 32px);width:max-content;padding:6px 8px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 6px rgba(43,42,85,.06),0 10px 28px rgba(43,42,85,.1)">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center">
+            <sc-if value="{{ trayBoard }}">
+              <span style="font-family:{{ fMono }};font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);padding:0 6px 0 4px">{{ bOptLabel }}</span>
+              <sc-for list="{{ bOptColors }}" as="c"><button onClick="{{ c.go }}" title="{{ c.t }}" style="width:32px;height:32px;border-radius:50%;border:0;background:{{ c.ring }};cursor:pointer;display:grid;place-items:center;padding:0"><span style="width:20px;height:20px;border-radius:{{ c.rad }};background:{{ c.c }};box-shadow:inset 0 0 0 1px rgba(43,42,85,.12)"></span></button></sc-for>
+              <sc-for list="{{ bOptShapes }}" as="c"><button onClick="{{ c.go }}" title="{{ c.t }}" style="width:36px;height:36px;border-radius:10px;border:0;background:{{ c.bg }};color:var(--text);cursor:pointer;display:grid;place-items:center;padding:0" style-hover="background:var(--fill)"><i class="{{ c.ic }}" style="font-size:20px"></i></button></sc-for>
+            </sc-if>
+            <sc-if value="{{ trayTags }}">
+              <sc-for list="{{ tagChips }}" as="c">
+                <button onClick="{{ c.onClick }}" style="height:36px;display:flex;align-items:center;gap:7px;padding:0 11px 0 8px;border:1px solid {{ c.border }};border-radius:12px;background:{{ c.bg }};cursor:pointer;font-size:12.5px;white-space:nowrap">
+                  <div style="width:16px;height:16px;flex:none;border-radius:50%;background:{{ c.dotFill }};border:1.5px {{ c.bs }} {{ c.dotDeep }};display:grid;place-items:center;color:{{ c.deep }};font-size:{{ c.markSize }}px;line-height:1">{{ c.mark }}</div>{{ c.name }}
+                </button>
+              </sc-for>
+              <button onClick="{{ newTagFromTray }}" title="Create a tag" style="height:36px;display:flex;align-items:center;gap:6px;padding:0 11px 0 8px;border:1px dashed var(--line-3);border-radius:12px;background:transparent;cursor:pointer;font-size:12.5px;white-space:nowrap"><svg width="16" height="16" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"><path d="M12 6.5v11M6.5 12h11"></path></svg>New tag</button>
+            </sc-if>
+            <sc-if value="{{ trayInk }}">
+              <div style="width:1px;height:24px;background:var(--line);margin:0 4px"></div>
+              <sc-for list="{{ inkChips }}" as="c">
+                <button onClick="{{ c.onClick }}" title="Ink" style="width:36px;height:36px;border-radius:50%;border:0;background:{{ c.ring }};cursor:pointer;display:grid;place-items:center"><div style="width:18px;height:18px;border-radius:50%;background:{{ c.color }}"></div></button>
+              </sc-for>
+            </sc-if>
+            <sc-if value="{{ trayPen }}">
+              <div style="width:1px;height:24px;background:var(--line);margin:0 4px"></div>
+              <sc-for list="{{ widthChips }}" as="c">
+                <button onClick="{{ c.onClick }}" title="Nib size" style="width:36px;height:36px;border-radius:12px;border:0;background:{{ c.ring }};cursor:pointer;display:grid;place-items:center"><div style="width:{{ c.size }}px;height:{{ c.size }}px;border-radius:50%;background:var(--text)"></div></button>
+              </sc-for>
+              <div style="width:1px;height:24px;background:var(--line);margin:0 4px"></div>
+              <button onClick="{{ togglePenOnly }}" title="Ignore finger and palm touches — draw with stylus only" style="height:36px;display:flex;align-items:center;gap:8px;padding:0 10px;border:0;border-radius:12px;background:transparent;cursor:pointer;font-size:12.5px;white-space:nowrap">
+                <div style="width:30px;height:18px;border-radius:9px;background:{{ penOnlyTrack }};position:relative"><div style="position:absolute;top:2px;left:{{ penOnlyKnob }}px;width:14px;height:14px;border-radius:50%;background:var(--surface)"></div></div>
+                Stylus only
+              </button>
+            </sc-if>
+            <sc-if value="{{ trayEraser }}">
+              <div style="font-size:12.5px;color:var(--text-2);padding:0 6px">Drag across ink or highlighted words to erase</div>
+              <button onClick="{{ clearPageInk }}" style="height:36px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:transparent;cursor:pointer;font-size:12.5px">Clear ink on this page</button>
+            </sc-if>
+            <sc-if value="{{ traySign }}">
+              <div style="font-size:12.5px;color:var(--text-2);padding:0 6px">Click on the page to place your signature</div>
+              <button onClick="{{ openSign }}" style="height:36px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:transparent;cursor:pointer;font-size:12.5px">Change signature</button>
+            </sc-if>
+          </div>
+      </div>
+
+      <sc-if value="{{ popOn }}">
+        <div data-pop-menu="1" style="position:absolute;left:{{ popX }}px;bottom:90px;transform:translateX(-50%);z-index:31;display:flex;align-items:stretch;max-width:calc(100% - 24px);background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 6px rgba(43,42,85,.06),0 14px 36px rgba(43,42,85,.14);overflow:hidden">
+          <sc-for list="{{ popCols }}" as="col">
+            <div style="display:flex;flex-direction:column;padding:10px 8px;min-width:236px;border-left:{{ col.bl }}">
+              <div style="font-family:{{ fMono }};font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2);padding:6px 12px 8px">{{ col.title }}</div>
+              <div style="display:flex;flex-direction:column;max-height:340px;overflow:auto">
+                <sc-for list="{{ col.rows }}" as="r">
+                  <button onClick="{{ r.go }}" style="height:44px;flex:none;display:flex;align-items:center;gap:12px;padding:0 12px;border:0;border-radius:10px;background:{{ r.bg }};cursor:pointer;font-family:inherit;font-size:14px;color:var(--text);text-align:left" style-hover="background:var(--fill)">
+                    <sc-if value="{{ r.isDot }}"><span style="width:20px;height:20px;flex:none;border-radius:{{ r.rad }};background:{{ r.fill }};box-shadow:inset 0 0 0 1.5px {{ r.bd }}"></span></sc-if>
+                    <sc-if value="{{ r.isLine }}"><span style="width:58px;height:{{ r.lw }}px;flex:none;border-radius:3px;background:var(--text)"></span></sc-if>
+                    <sc-if value="{{ r.isIcon }}"><i class="{{ r.ic }}" style="font-size:20px;flex:none;width:20px"></i></sc-if>
+                    <span style="flex:1;white-space:nowrap">{{ r.label }}</span>
+                    <sc-if value="{{ r.on }}"><i class="ph ph-check" style="font-size:16px"></i></sc-if>
+                  </button>
+                </sc-for>
+              </div>
+              <sc-if value="{{ col.hasNew }}">
+                <div style="height:1px;background:var(--line);margin:6px 4px"></div>
+                <button onClick="{{ col.onNew }}" style="height:44px;display:flex;align-items:center;gap:12px;padding:0 12px;border:0;border-radius:10px;background:transparent;cursor:pointer;font-family:inherit;font-size:14px;color:var(--text);text-align:left" style-hover="background:var(--fill)"><i class="ph ph-plus" style="font-size:18px;width:20px"></i>New tag…</button>
+              </sc-if>
+              <sc-if value="{{ col.hasStylus }}">
+                <div style="height:1px;background:var(--line);margin:6px 4px"></div>
+                <button onClick="{{ togglePenOnly }}" title="Ignore finger and palm touches — draw with stylus only" style="height:44px;display:flex;align-items:center;gap:12px;padding:0 12px;border:0;border-radius:10px;background:transparent;cursor:pointer;font-family:inherit;font-size:14px;color:var(--text);text-align:left" style-hover="background:var(--fill)">
+                  <span style="width:44px;height:24px;flex:none;border-radius:12px;background:{{ penOnlyTrack }};position:relative"><span style="position:absolute;top:3px;left:{{ penOnlyKnobL }}px;width:18px;height:18px;border-radius:50%;background:var(--surface)"></span></span>Stylus only
+                </button>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+      <div ref="{{ trayRef }}" role="toolbar" aria-label="Tools" style="position:absolute;left:50%;bottom:16px;transform:translateX(-50%) scale({{ trayScale }});transform-origin:50% 100%;z-index:30;height:66px;display:flex;align-items:stretch;width:max-content;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:0 2px 6px rgba(43,42,85,.06),0 12px 32px rgba(43,42,85,.12);overflow:hidden;transition:transform .2s ease">
+        <div style="display:flex;align-items:center;gap:2px;padding:0 6px 0 10px;flex:none">
+          <button onClick="{{ t.select }}" title="Select (V)" aria-pressed="{{ selOn }}" style="position:relative;width:44px;height:44px;border:0;border-radius:12px;background:{{ tb.select }};color:var(--text);cursor:pointer;display:grid;place-items:center;padding:0;flex:none" style-hover="background:var(--fill)"><i class="ph ph-cursor" style="font-size:22px"></i></button>
+          <button onClick="{{ trB.hand.go }}" title="Hand · H, or hold Space. Pans the board" aria-pressed="{{ trB.hand.on }}" style="position:relative;width:44px;height:44px;border:0;border-radius:12px;background:{{ trB.hand.bg }};color:var(--text);cursor:pointer;display:grid;place-items:center;padding:0;flex:none" style-hover="background:var(--fill)"><i class="ph ph-hand" style="font-size:22px"></i></button>
+        </div>
+        <div style="width:1px;margin:14px 0;background:var(--line-2);flex:none"></div>
+        <div style="display:flex;align-items:center;gap:2px;padding:0 8px;flex:none">
+          <button onClick="{{ sh.highlight.go }}" title="{{ sh.highlight.t }}" aria-pressed="{{ sh.highlight.on }}" style="position:relative;width:44px;height:44px;border:0;border-radius:12px;background:{{ sh.highlight.bg }};color:var(--text);cursor:pointer;display:grid;place-items:center;padding:0;flex:none" style-hover="background:var(--fill)"><i class="ph ph-highlighter" style="font-size:22px"></i><span style="position:absolute;left:12px;right:12px;bottom:6px;height:5px;border-radius:3px;background:{{ sh.highlight.c }};box-shadow:inset 0 0 0 1px {{ sh.highlight.cd }}"></span></button>
+          <button data-pop-menu="1" onClick="{{ popOpen.highlight }}" title="Options" aria-expanded="{{ popIs.highlight }}" style="width:20px;height:44px;margin-left:-2px;border:0;border-radius:8px;background:{{ popBg.highlight }};color:var(--text-2);cursor:pointer;display:grid;place-items:center;padding:0;flex:none" style-hover="background:var(--fill)"><i class="ph ph-caret-down" style="font-size:12px"></i></button>
+          <button onClick="{{ sh.pen.go }}" title="{{ sh.pen.t }}" aria-pressed="{{ sh.pen.on }}" style="position:relative;width:44px;height:44px;border:0;border-radius:12px;background:{{ sh.pen.bg }};color:var(--text);cursor:pointer;display:grid;place-items:center;padding:0;flex:none" style-hover="background:var(--fill)"><i class="ph ph-pen-nib" style="font-size:22px"></i><span style="position:absolute;right:8px;bottom:8px;width:8px;height:8px;border-radius:50%;background:{{ sh.pen.c }};box-shadow:0 0 0 1.5px var(--surface)"></span></button>
+          <button data-pop-menu="1" onClick="{{ popOpen.pen }}" title="Options" aria-expanded="{{ popIs.pen }}" style="width:20px;height:44px;margin-left:-2px;border:0;border-radius:8px;background:{{ popBg.pen }};color:var(--text-2);cursor:pointer;display:grid;place-items:center;padding:0;flex:none" style-hover="background:var(--fill)"><i class="ph ph-caret-down" style="font-size:12px"></i></button>
+          <button onClick="{{ sh.eraser.go }}" title="{{ sh.eraser.t }}" aria-pressed="{{ sh.eraser.on }}" style="position:relative;width:44px;height:44px;border:0;border-radius:12px;background:{{ sh.eraser.bg }};color:var(--text);cursor:pointer;display:grid;place-items:center;padding:0;flex:none" style-hover="background:var(--fill)"><i class="ph ph-eraser" style="font-size:22px"></i></button>
+          <button onClick="{{ sh.note.go }}" title="{{ sh.note.t }}" aria-pressed="{{ sh.note.on }}" style="position:relative;width:44px;height:44px;border:0;border-radius:12px;background:{{ sh.note.bg }};color:var(--text);cursor:pointer;display:grid;place-items:center;padding:0;flex:none" style-hover="background:var(--fill)"><i class="ph ph-note-blank" style="font-size:22px"></i><span style="position:absolute;right:8px;bottom:8px;width:8px;height:8px;border-radius:50%;background:{{ sh.note.c }};box-shadow:0 0 0 1.5px var(--surface)"></span></button>
+          <button data-pop-menu="1" onClick="{{ popOpen.note }}" title="Options" aria-expanded="{{ popIs.note }}" style="width:20px;height:44px;margin-left:-2px;border:0;border-radius:8px;background:{{ popBg.note }};color:var(--text-2);cursor:pointer;display:grid;place-items:center;padding:0;flex:none" style-hover="background:var(--fill)"><i class="ph ph-caret-down" style="font-size:12px"></i></button>
+          <button onClick="{{ sh.text.go }}" title="{{ sh.text.t }}" aria-pressed="{{ sh.text.on }}" style="position:relative;width:44px;height:44px;border:0;border-radius:12px;background:{{ sh.text.bg }};color:var(--text);cursor:pointer;display:grid;place-items:center;padding:0;flex:none" style-hover="background:var(--fill)"><i class="ph ph-text-t" style="font-size:22px"></i></button>
+        </div>
+        <div style="width:1px;margin:14px 0;background:var(--line-2);flex:none"></div>
+        <div style="position:relative;flex:none;height:64px;display:flex;overflow:hidden">
+          <div ref="{{ pageSetRef }}" aria-hidden="{{ pgHidden }}" style="position:{{ pgPos }};left:0;top:0;height:64px;display:flex;align-items:center;gap:2px;padding:0 8px;white-space:nowrap;transform:translateY({{ pgY }}%);opacity:{{ pgOp }};pointer-events:{{ pgPE }};transition:transform .3s cubic-bezier(.2,.8,.2,1) {{ pgDl }}ms, opacity .22s ease {{ pgDl }}ms">
+            <button onClick="{{ t.sign }}" title="Signature (S)" aria-pressed="{{ pk.sign.on }}" style="position:relative;width:44px;height:44px;border:0;border-radius:12px;background:{{ tb.sign }};color:var(--text);cursor:pointer;display:grid;place-items:center;padding:0;flex:none" style-hover="background:var(--fill)"><i class="ph ph-signature" style="font-size:22px"></i></button>
+            <button onClick="{{ t.snip }}" title="Snip a region onto the board (X)" aria-pressed="{{ pk.snip.on }}" style="position:relative;width:44px;height:44px;border:0;border-radius:12px;background:{{ tb.snip }};color:var(--text);cursor:pointer;display:grid;place-items:center;padding:0;flex:none" style-hover="background:var(--fill)"><i class="ph ph-selection-plus" style="font-size:22px"></i></button>
+          </div>
+          <div ref="{{ boardSetRef }}" aria-hidden="{{ bdHidden }}" style="position:{{ bdPos }};left:0;top:0;height:64px;display:flex;align-items:center;gap:2px;padding:0 8px;white-space:nowrap;transform:translateY({{ bdY }}%);opacity:{{ bdOp }};pointer-events:{{ bdPE }};transition:transform .3s cubic-bezier(.2,.8,.2,1) {{ bdDl }}ms, opacity .22s ease {{ bdDl }}ms">
+            <button onClick="{{ trB.shape.go }}" title="Shapes · R, press again to cycle" aria-pressed="{{ trB.shape.on }}" style="position:relative;width:44px;height:44px;border:0;border-radius:12px;background:{{ trB.shape.bg }};color:var(--text);cursor:pointer;display:grid;place-items:center;padding:0;flex:none" style-hover="background:var(--fill)"><i class="ph ph-shapes" style="font-size:22px"></i></button>
+          <button data-pop-menu="1" onClick="{{ popOpen.shape }}" title="Options" aria-expanded="{{ popIs.shape }}" style="width:20px;height:44px;margin-left:-2px;border:0;border-radius:8px;background:{{ popBg.shape }};color:var(--text-2);cursor:pointer;display:grid;place-items:center;padding:0;flex:none" style-hover="background:var(--fill)"><i class="ph ph-caret-down" style="font-size:12px"></i></button>
+            <button onClick="{{ trB.section.go }}" title="Section · S. Drag to draw a frame" aria-pressed="{{ trB.section.on }}" style="position:relative;width:44px;height:44px;border:0;border-radius:12px;background:{{ trB.section.bg }};color:var(--text);cursor:pointer;display:grid;place-items:center;padding:0;flex:none" style-hover="background:var(--fill)"><i class="ph ph-selection" style="font-size:22px"></i></button>
+            <button onClick="{{ trB.mind.go }}" title="Mind map · M. Tab adds a subtopic, Enter a sibling" aria-pressed="{{ trB.mind.on }}" style="position:relative;width:44px;height:44px;border:0;border-radius:12px;background:{{ trB.mind.bg }};color:var(--text);cursor:pointer;display:grid;place-items:center;padding:0;flex:none" style-hover="background:var(--fill)"><i class="ph ph-tree-structure" style="font-size:22px"></i></button>
+            <button onClick="{{ trB.notes.go }}" title="Your notes from this PDF · N" aria-pressed="{{ trB.notes.on }}" style="position:relative;width:44px;height:44px;border:0;border-radius:12px;background:{{ trB.notes.bg }};color:var(--text);cursor:pointer;display:grid;place-items:center;padding:0;flex:none" style-hover="background:var(--fill)"><i class="ph ph-notebook" style="font-size:22px"></i></button>
+          </div>
+        </div>
+        <div style="width:1px;margin:14px 0;background:var(--line-2);flex:none"></div>
+        <div style="display:flex;align-items:center;padding:0 8px 0 6px;flex:none">
+          <button onClick="{{ undoAny }}" title="Undo (Ctrl Z)" style="width:40px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--text);cursor:pointer;display:grid;place-items:center;opacity:{{ undoAnyOp }}" style-hover="background:var(--fill)"><i class="ph ph-arrow-u-up-left" style="font-size:21px"></i></button>
+          <button onClick="{{ redoAny }}" title="Redo (Ctrl Shift Z)" style="width:40px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--text);cursor:pointer;display:grid;place-items:center;opacity:{{ redoAnyOp }}" style-hover="background:var(--fill)"><i class="ph ph-arrow-u-up-right" style="font-size:21px"></i></button>
+        </div>
+        <div style="width:1px;background:var(--line);flex:none"></div>
+        <div style="display:flex;align-items:center;padding:0 10px;flex:none">
+          <div role="radiogroup" aria-label="Layout" style="display:flex;align-items:center;gap:2px;padding:3px;border-radius:13px;background:var(--fill)">
+            <button role="radio" aria-checked="{{ lay.read.on }}" onClick="{{ lay.read.go }}" title="Read · PDF only" style="height:38px;display:flex;align-items:center;padding:0 10px;border:0;border-radius:10px;background:{{ lay.read.bg }};box-shadow:{{ lay.read.sh }};color:var(--text);cursor:pointer;font-size:12.5px;font-weight:500;white-space:nowrap;transition:background .2s, box-shadow .2s"><i class="ph ph-book-open" style="font-size:18px;flex:none"></i><span style="display:inline-block;overflow:hidden;max-width:{{ lay.read.lw }}px;opacity:{{ lay.read.lo }};margin-left:{{ lay.read.lm }}px;transition:max-width .3s cubic-bezier(.2,.8,.2,1), opacity .2s, margin .3s">Read</span></button>
+            <button role="radio" aria-checked="{{ lay.split.on }}" onClick="{{ lay.split.go }}" title="Split · PDF and board side by side" style="height:38px;display:flex;align-items:center;padding:0 10px;border:0;border-radius:10px;background:{{ lay.split.bg }};box-shadow:{{ lay.split.sh }};color:var(--text);cursor:pointer;font-size:12.5px;font-weight:500;white-space:nowrap;transition:background .2s, box-shadow .2s"><i class="ph ph-square-split-horizontal" style="font-size:18px;flex:none"></i><span style="display:inline-block;overflow:hidden;max-width:{{ lay.split.lw }}px;opacity:{{ lay.split.lo }};margin-left:{{ lay.split.lm }}px;transition:max-width .3s cubic-bezier(.2,.8,.2,1), opacity .2s, margin .3s">Split</span></button>
+            <button role="radio" aria-checked="{{ lay.board.on }}" onClick="{{ lay.board.go }}" title="Board · whiteboard only" style="height:38px;display:flex;align-items:center;padding:0 10px;border:0;border-radius:10px;background:{{ lay.board.bg }};box-shadow:{{ lay.board.sh }};color:var(--text);cursor:pointer;font-size:12.5px;font-weight:500;white-space:nowrap;transition:background .2s, box-shadow .2s"><i class="ph ph-squares-four" style="font-size:18px;flex:none"></i><span style="display:inline-block;overflow:hidden;max-width:{{ lay.board.lw }}px;opacity:{{ lay.board.lo }};margin-left:{{ lay.board.lm }}px;transition:max-width .3s cubic-bezier(.2,.8,.2,1), opacity .2s, margin .3s">Board</span></button>
+          </div>
+        </div>
+      </div>
+      </sc-if>
+
     </div>
 
     <sc-if value="{{ rightOpen }}">
@@ -1118,7 +1140,8 @@ class Component extends DCLogic {
     bmStyle: (() => { try { return JSON.parse(localStorage.getItem('sr-bm-style')) || { fill: 'ink', color: '#B4447F' }; } catch (e) { return { fill: 'ink', color: '#B4447F' }; } })(),
     bmNames: (() => { try { return JSON.parse(localStorage.getItem('sr-bm-names')) || {}; } catch (e) { return {}; } })(), bmPop: null, bmPopDraft: '', bmEdit: null, bmEditDraft: '', bmUndo: null,
     bmPromoOff: (() => { try { return !!localStorage.getItem('sr-bm-promo-off'); } catch (e) { return false; } })(),
-    jb: null, jbFwd: null, jbMenu: false, jbHist: [], tool: 'select', toolMenu: null, clearInk: null, cat: 'd', noteCat: 'k', textCat: null, penCat: null, penColor: '#2B2A55', penW: 2, penOnly: false,
+    layout: 'read', paneFocus: 'page', boardPct: prefs.boardPct || 48, dragSplit: false, ctxWs: { page: 470, board: 380 }, boardTool: 'select', boardDrawer: false, snipR: null,
+    jb: null, jbFwd: null, jbMenu: false, jbHist: [], tool: 'select', toolMenu: null, clearInk: null, cat: 'd', noteCat: 'k', textCat: null, penCat: null, penColor: '#2B2A55', penW: 2, penOnly: false, pop: null, popX: 0, boardVals: {},
     zoom: 1, page: 1, pageInput: '1', left: null, right: true, view: prefs.view || 'single', coverSep: prefs.coverSep ?? true, docId: null, numPages: 0, tabs: [], toc: [], fileMenu: false, dropping: false, linkHover: false, linkTip: null,
     anno: EMPTY, savedAnno: EMPTY, tags: TAGS0, savedTags: TAGS0,
     selMenu: null, activeHl: null, selSig: null, filter: [], tagMenu: false, hoverNote: null, tagPick: null,
@@ -1175,12 +1198,15 @@ class Component extends DCLogic {
     window.addEventListener('resize', this.onResize);
     setTimeout(() => this.measureBar(), 120);
     if (window.ResizeObserver) { this.ro = new ResizeObserver(() => { this.queueMeasure(); this.refit(); }); setTimeout(() => { [this.scrollRef.current, this.barRef.current, this.clusterRef.current].forEach(el => el && this.ro.observe(el)); }, 0); }
+    this.onBoardState = e => { if (e.detail && e.detail.channel === 'R') this.setState({ boardTool: e.detail.tool, boardDrawer: e.detail.drawer, boardOpts: e.detail.opts || null, boardUndo: e.detail.undo || [0, 0], boardVals: e.detail.vals || {} }); };
+    window.addEventListener('sr-tool-state', this.onBoardState);
     if (window.innerWidth < 1180) this.setState({ right: false });
     if (window.innerWidth < 900) this.setState({ left: null });
     setTimeout(() => this.fit(), 60);
     this.hookShell();
     this.onKey = e => this.handleKey(e);
     this.onDocDown = e => {
+      if (this.state.pop && !(e.target.closest && e.target.closest('[data-pop-menu]'))) this.setState({ pop: null });
       if (e.target.closest && e.target.closest('[data-keep]')) return;
       const s = this.state; if (s.fileMenu || s.saveMenu || s.fontMenu || s.themeMenu || s.searchOpen || s.lockMenu || s.tagPick || s.bmPop || s.toolMenu) { if (s.bmPop) this.renameBm(s.bmPop, s.bmPopDraft); } if (s.fileMenu || s.saveMenu || s.fontMenu || s.themeMenu || s.searchOpen || s.lockMenu || s.tagPick || s.bmPop || s.toolMenu) this.setState({ toolMenu: null, fileMenu: false, saveMenu: false, fontMenu: false, themeMenu: false, searchOpen: false, lockMenu: false, tagPick: null, bmPop: null });
     };
@@ -1190,7 +1216,7 @@ class Component extends DCLogic {
   }
   componentWillUnmount() {
     window.removeEventListener('resize', this.onResize); this.ro && this.ro.disconnect(); cancelAnimationFrame(this.mRaf);
-    window.removeEventListener('mouseup', this.onMouseNav); window.removeEventListener('keydown', this.onKey); window.removeEventListener('bm-ribbon-change', this.onBmImg); window.removeEventListener('pointerdown', this.onDocDown, true);
+    window.removeEventListener('mouseup', this.onMouseNav); window.removeEventListener('keydown', this.onKey); window.removeEventListener('sr-tool-state', this.onBoardState); this.tro && this.tro.disconnect(); window.removeEventListener('bm-ribbon-change', this.onBmImg); window.removeEventListener('pointerdown', this.onDocDown, true);
     const sc = this.scrollRef.current; if (sc) sc.removeEventListener('wheel', this.onWheel);
     clearTimeout(this.alertT); clearTimeout(this.toastT); clearTimeout(this.refitT);
     this.unhookShell && this.unhookShell();
@@ -1264,6 +1290,7 @@ class Component extends DCLogic {
     if (ps.anno !== s.anno || ps.tags !== s.tags || ps.savedSigs !== s.savedSigs || ps.prot !== s.prot || ps.fileName !== s.fileName) {
       clearTimeout(this.saveT); this.saveT = setTimeout(() => this.persist(), 400);
     }
+    this.fitTray();
     if (!this.loadingDoc && (ps.view !== s.view || ps.coverSep !== s.coverSep)) { this.repaint(); const p = s.page; this.fit(() => this.goPage(p, false)); }
     if (ps.focusId !== s.focusId && s.focusId) setTimeout(() => this.setState({ focusId: null }), 300);
   }
@@ -1411,6 +1438,13 @@ class Component extends DCLogic {
     Object.keys(this.popd).forEach(k => { if (this.popd[k] && !text.has(+k)) this.depopulate(+k); });
     // bitmaps: current page first, then outward; far pages give their memory back
     near.sort((a, b) => Math.abs(a - page) - Math.abs(b - page));
+    // quick low-res pass first so every nearby page shows something within a moment, then sharpen
+    for (const n of near) {
+      if (gen !== this.gen || tok !== this.syncTok) return;
+      if (this.rs[n] || this.painting[n] || this.targetRS(n) <= 1.3) continue;
+      this.painting[n] = true;
+      try { await this.paint(n, 1, gen); } finally { this.painting[n] = false; }
+    }
     for (const n of near) {
       if (gen !== this.gen || tok !== this.syncTok) return;
       const target = this.targetRS(n), cur = this.rs[n] || 0;
@@ -1465,7 +1499,7 @@ class Component extends DCLogic {
   }
   onStageMove = e => {
     const clear = () => { if (this.hoverLink) { this.hoverLink = null; this.setState({ linkHover: false, linkTip: null }); } };
-    if (this.state.tool !== 'select' || e.buttons || !NP || (e.target.closest && e.target.closest('[data-pop]'))) { clear(); return; }
+    if (this.state.tool !== 'select' || e.buttons || !NP || (e.target.closest && e.target.closest('[data-pop]:not([data-hl])'))) { clear(); return; }
     const k = this.linkAt(e); if (!k) { clear(); return; }
     if (k === this.hoverLink) return;
     this.hoverLink = k;
@@ -1478,7 +1512,7 @@ class Component extends DCLogic {
     if (this.state.tool !== 'select' || e.button !== 0 || !this.downPt) return false;
     if (Math.hypot(e.clientX - this.downPt[0], e.clientY - this.downPt[1]) > 5) return false;
     const sel = window.getSelection(); if (sel && !sel.isCollapsed) return false;
-    if (e.target.closest && e.target.closest('[data-pop]')) return false;
+    if (e.target.closest && e.target.closest('[data-pop]:not([data-hl])')) return false;
     const k = this.linkAt(e); if (!k) return false;
     if (k.url) window.open(k.url); else this.jump(() => this.goPage(k.page));
     return true;
@@ -1551,7 +1585,7 @@ class Component extends DCLogic {
       else need.push([i]);
       this.loadLinks(i, p, vp1);
       const now = performance.now();
-      if (now - (this.lastStatusAt || 0) > 250 || i === vps.length) { this.lastStatusAt = now; this.setState({ pdfStatus: `Reading page ${i} of ${vps.length}…` }); await new Promise(r => setTimeout(r, 0)); }
+      if (now - (this.lastStatusAt || 0) > 250 || i === vps.length) { this.lastStatusAt = now; this.setState({ pdfStatus: `Reading page ${i} of ${vps.length} · ${Math.round(i / vps.length * 100)}%` }); await new Promise(r => setTimeout(r, 0)); }
     }
     if (need.length || fix.length) {
       this.setState({ pdfStatus: need.length ? 'Reading text from scanned pages…' : 'Repairing unreadable text…' });
@@ -1560,7 +1594,7 @@ class Component extends DCLogic {
       for (let j = 0; j < need.length; j++) {
         if (gen !== this.gen) break;
         const [i] = need[j], off = await this.offscreen(i, 2), k = off.width / PW;
-        this.setState({ pdfStatus: `Reading text · page ${j + 1} of ${need.length}` });
+        this.setState({ pdfStatus: `Reading scanned text · page ${j + 1} of ${need.length} · ${Math.round(j / need.length * 100)}%` });
         const { data } = await worker.recognize(off);
         const words = (data.words || []).filter(w => w.text.trim() && w.confidence > 25).map(w => {
           const lb = (w.line && w.line.bbox) || w.bbox;
@@ -2096,7 +2130,69 @@ class Component extends DCLogic {
 
   // ---------- misc ----------
   flash(msg) { clearTimeout(this.toastT); this.setState({ toast: msg }); this.toastT = setTimeout(() => this.setState({ toast: '' }), 2600); }
+  pageSetRef = React.createRef(); boardSetRef = React.createRef();
+  wsRef = { current: null }; trayRef = { current: null };
+  obs(key) { return el => { const old = this[key].current; if (old === el) return; if (old && this.tro) this.tro.unobserve(old); this[key].current = el; if (el) { if (!this.tro && window.ResizeObserver) this.tro = new ResizeObserver(() => this.fitTray()); this.tro && this.tro.observe(el); requestAnimationFrame(() => this.fitTray()); } }; }
+  wsCb = this.obs('wsRef'); trayCb = this.obs('trayRef');
+  fitTray() { const ws = this.wsRef.current, tr = this.trayRef.current; if (!ws || !tr) return; const W = ws.clientWidth, T = tr.offsetWidth; if (W !== this.state.wsW || T !== this.state.trayW) this.setState({ wsW: W, trayW: T }); }
+  splitDown = e => {
+    if (e.button !== 0) return; e.preventDefault(); const ws = this.wsRef.current; if (!ws) return; const r = ws.getBoundingClientRect();
+    this.setState({ dragSplit: true });
+    const move = ev => this.setState({ boardPct: Math.round(Math.min(78, Math.max(22, (r.right - ev.clientX) / r.width * 100)) * 10) / 10 });
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); this.setState({ dragSplit: false }); this.savePref({ boardPct: this.state.boardPct }); const p = this.state.page; this.fit(() => this.goPage(p, false)); };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+  };
+  setLayout(l) {
+    const s = this.state; if (s.layout === l) return;
+    this.savePref({ layout: l });
+    this.setState({ layout: l, paneFocus: l === 'board' ? 'board' : l === 'read' ? 'page' : s.paneFocus, right: l === 'read' ? s.right : false, left: l !== 'read' && s.left !== 'thumbs' ? null : s.left, tool: l === 'board' && s.tool !== 'select' ? 'select' : s.tool, snipR: null });
+    if (l !== 'board') { const p = s.page; setTimeout(() => this.fit(() => this.goPage(p, false)), 80); }
+  }
+  boardTool(tool, quiet) {
+    if (!quiet && this.state.layout === 'read') this.setLayout('split');
+    if (!quiet && this.state.paneFocus !== 'board') this.setState({ paneFocus: 'board' });
+    setTimeout(() => window.dispatchEvent(new CustomEvent('sr-tool', { detail: { channel: 'R', tool } })), quiet ? 0 : 60);
+  }
+  toBoard(kind, extra) {
+    const wasRead = this.state.layout === 'read'; if (wasRead) this.setLayout('split');
+    setTimeout(() => window.dispatchEvent(new CustomEvent('sr-add', { detail: { channel: 'R', kind, extra } })), wasRead ? 120 : 0);
+    this.setState({ paneFocus: 'board' });
+    this.flash(kind === 'page' ? 'Page added to the board' : kind === 'image' ? 'Snip added to the board' : 'Excerpt added to the board');
+  }
+  excerpt(h) { const c = this.tagOf(h.cat); return { text: h.text, page: h.page, tag: 'y', tagColor: c.deep, tagName: c.name }; }
+  pageCard(n) {
+    const H = HS[n] || PH, A = this.state.anno;
+    const hl = A.hls.filter(h => h.page === n).flatMap(h => { const c = this.tagOf(h.cat); return h.rects.map(r => ({ fx: r.x / PW, fy: r.y / H, fw: r.w / PW, fh: r.h / H, c: c.fill })); });
+    return { page: n, src: this.thumbs && this.thumbs[n], ratio: H / PW, doc: (this.state.fileName || 'PDF').slice(0, 18), hl };
+  }
+  snipDown = e => {
+    if (e.button !== 0) return; e.preventDefault(); e.stopPropagation();
+    const [x0, y0] = this.pt(e); this.setState({ snipR: { x: x0, y: y0, w: 0, h: 0 } });
+    const move = ev => { const [x, y] = this.pt(ev); this.setState({ snipR: { x: Math.min(x, x0), y: Math.min(y, y0), w: Math.abs(x - x0), h: Math.abs(y - y0) } }); };
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); this.finishSnip(this.state.snipR); };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+  };
+  async finishSnip(r) {
+    if (!r || r.w < 10 || r.h < 10) { this.setState({ snipR: null }); return; }
+    const n = this.pageAt(r.x + r.w / 2, r.y + r.h / 2), p = this.L.pos[n];
+    // use the page as drawn on screen; if it hasn't been painted yet, render it right now instead of making the user wait
+    // always re-render at snip resolution: the on-screen canvas is only as sharp as the current zoom, which made snips soft when zoomed out
+    let c = null; try { c = await this.offscreen(n, Math.max(2, Math.min(5, 1800 / Math.max(40, Math.min(PW, r.w))))); } catch (err) { c = null; }
+    if (!c) c = this.rs[n] ? this.canvasEl(n) : null;
+    if (!c) { this.setState({ snipR: null }); this.flash('Could not capture this region.'); return; }
+    const H = HS[n] || PH, lx = Math.max(0, r.x - p.x), ly = Math.max(0, r.y - p.y), lw = Math.min(PW - lx, r.w), lh = Math.min(H - ly, r.h);
+    const k = c.width / PW, out = document.createElement('canvas'), sc = Math.min(1, 1800 / (lw * k));
+    out.width = Math.round(lw * k * sc); out.height = Math.round(lh * k * sc);
+    const g = out.getContext('2d'); g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, out.width, out.height);
+    g.drawImage(c, lx * k, ly * k, lw * k, lh * k, 0, 0, out.width, out.height);
+    g.globalCompositeOperation = 'multiply';
+    this.state.anno.hls.filter(h => h.page === n).forEach(h => { g.fillStyle = this.tagOf(h.cat).fill; h.rects.forEach(q => g.fillRect((q.x - lx) * k * sc, (q.y - ly) * k * sc, q.w * k * sc, q.h * k * sc)); });
+    let src = ''; try { src = out.toDataURL('image/jpeg', 0.93); } catch (err) { this.flash('Could not capture this region.'); this.setState({ snipR: null }); return; }
+    this.setState({ snipR: null, tool: 'select' });
+    this.toBoard('image', { src, page: n, w: Math.round(Math.min(340, Math.max(200, lw * 0.6))) });
+  }
   setTool(t) {
+    if (t === 'snip') { if (this.state.layout === 'board') this.setLayout('split'); this.setState({ tool: this.state.tool === 'snip' ? 'select' : 'snip', selMenu: null, activeHl: null, snipR: null }); return; }
     if (t === 'sign' && !this.state.pendingSig) { this.setState({ modal: 'sign', selMenu: null, activeHl: null }); return; }
     this.setState({ tool: t, selMenu: null, activeHl: null });
     if (t !== 'select' && t !== 'highlight') { const s = window.getSelection(); s && s.removeAllRanges(); }
@@ -2108,6 +2204,7 @@ class Component extends DCLogic {
     if (mod && k === 'w') { e.preventDefault(); if (this.state.docId) this.closeTab(this.state.docId); return; }
     if (mod && k === 's') { e.preventDefault(); if (e.shiftKey) this.setState({ modal: 'saveas', saveAs: { name: this.state.fileName, fmt: 'pdf' } }); else this.doSave(); return; }
     if (mod && k === 'f') { e.preventDefault(); const el = this.searchInputRef.current; if (el) { el.focus(); el.select(); } return; }
+    if (e.target && e.target.closest && e.target.closest('[data-board]')) return;
     if (mod && k === 'd' && !tag) { e.preventDefault(); this.toggleBm(this.state.page); return; }
     if (tag) return;
     if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? this.redo() : this.undo(); return; }
@@ -2117,11 +2214,11 @@ class Component extends DCLogic {
     if (mod && (k === '[' || k === ']')) { e.preventDefault(); k === '[' ? this.jbBack() : this.jbForward(); return; }
     if (mod) return;
     if (e.altKey && (k === 'arrowleft' || k === 'arrowright')) { e.preventDefault(); k === 'arrowleft' ? this.jbBack() : this.jbForward(); return; }
-    if (k === 'escape') { this.setState({ toolMenu: null, tool: 'select', selMenu: null, activeHl: null, selSig: null, modal: null, lockMenu: false, tagPick: null, saveMenu: false, themeMenu: false, fontMenu: false }); return; }
+    if (k === 'escape') { this.setState({ toolMenu: null, pop: null, tool: 'select', selMenu: null, activeHl: null, selSig: null, modal: null, lockMenu: false, tagPick: null, saveMenu: false, themeMenu: false, fontMenu: false }); return; }
     if ((k === 'delete' || k === 'backspace') && (this.state.activeHl || this.state.selSig)) { e.preventDefault(); if (this.state.activeHl) this.del('hls', this.state.activeHl); else this.del('sigs', this.state.selSig); this.setState({ activeHl: null, selSig: null }); return; }
     if (!this.state.docId) return;
-    const map = { v: 'select', h: 'highlight', p: 'pen', e: 'eraser', n: 'note', t: 'text', s: 'sign' };
-    if (map[k]) this.setTool(map[k]);
+    const map = { v: 'select', h: 'highlight', p: 'pen', e: 'eraser', n: 'note', t: 'text', s: 'sign', x: 'snip' };
+    if (map[k]) { this.setTool(map[k]); if (k === 'v') this.boardTool('select', true); }
     if (k === 'arrowright') { e.preventDefault(); this.stepPage(1); }
     if (k === 'arrowleft') { e.preventDefault(); this.stepPage(-1); }
   }
@@ -2173,8 +2270,45 @@ class Component extends DCLogic {
     const hlStyle = P.hlStyle ?? 'marker';
     const drawTool = s.tool === 'pen' || s.tool === 'eraser', placing = ['note', 'text', 'sign'].includes(s.tool);
     const on = 'var(--sel)', off = 'transparent';
-    const tb = {}; ['select', 'highlight', 'pen', 'eraser', 'note', 'text', 'sign'].forEach(t => tb[t] = s.tool === t ? on : off);
+    const tb = {}; ['select', 'highlight', 'pen', 'eraser', 'note', 'text', 'sign', 'snip'].forEach(t => tb[t] = s.tool === t ? on : off);
     const t = {}; Object.keys(tb).forEach(k => t[k] = () => this.setTool(k));
+    t.select = () => { this.setTool('select'); this.boardTool('select', true); };
+    const compact = (s.wsW || 9999) < 880;
+    const lay = {}; ['read', 'split', 'board'].forEach(k => { const a = s.layout === k && !compact; const sel = s.layout === k; lay[k] = { on: sel, bg: sel ? 'var(--surface)' : 'transparent', sh: sel ? '0 1px 2px rgba(43,42,85,.12), 0 2px 6px rgba(43,42,85,.06)' : 'none', lw: a ? 52 : 0, lo: a ? 1 : 0, lm: a ? 6 : 0, go: () => this.setLayout(k) }; });
+    const ctx = s.layout === 'read' ? 'page' : s.layout === 'board' ? 'board' : s.paneFocus, pgOn = ctx === 'page';
+    const pk = {}; ['highlight', 'pen', 'eraser', 'note', 'text', 'sign', 'snip'].forEach(k => pk[k] = { on: s.tool === k, y: s.tool === k ? 6 : 22 });
+    const bt = s.boardTool, trB = {}; [['hand', 'hand'], ['text', 'text'], ['section', 'section'], ['conn', 'connector']].forEach(([k, id]) => trB[k] = { on: bt === id, bg: bt === id ? on : off, go: () => this.boardTool(id) });
+    trB.notes = { on: s.boardDrawer, bg: s.boardDrawer ? on : off, go: () => this.boardTool('notes') };
+    trB.mind = { on: bt === 'mindmap', bg: bt === 'mindmap' ? on : off, go: () => this.boardTool('mindmap') };
+    const onB = ctx === 'board', bo = s.boardOpts;
+    const SH = { highlight: ['highlighter', 'Highlight text (H)', 'Highlighter · I, marks over anything'], pen: ['pen', 'Pen (P)', 'Marker · P'], eraser: ['eraser', 'Eraser (E)', 'Eraser · E, drag over ink'], note: ['sticky', 'Sticky note on the page (N)', 'Sticky · K'], text: ['text', 'Type on page (T)', 'Text · T, or double-click the board'] };
+    const sh = {}; Object.entries(SH).forEach(([k, [bid, pt, bt2]]) => { const act = onB ? bt === bid : s.tool === k; sh[k] = { on: act, bg: act ? on : off, t: onB ? bt2 : pt, c: 'transparent', go: () => onB ? this.boardTool(bid) : this.setTool(k) }; });
+    if (onB && bo && bo.cur) { if (bo.key === 'penColor') sh.pen.c = bo.cur; if (bo.key === 'hlColor') sh.highlight.c = bo.cur; if (bo.key === 'stickyFill') sh.note.c = bo.cur; }
+    const bv = s.boardVals || {}, tl = s.tags.map(x => T(x.id));
+    if (onB) { sh.highlight.c = bv.hlColor || '#F2E3B8'; sh.highlight.cd = 'rgba(43,42,85,.15)'; sh.pen.c = bv.penColor || '#2B2A55'; sh.note.c = bv.stickyFill || '#F5E3A0'; }
+    else { sh.highlight.c = T(s.cat).fill; sh.highlight.cd = T(s.cat).deep; sh.pen.c = s.penColor; sh.note.c = T(s.noteCat).fill; }
+    const bOpt = (key, v, tool) => { window.dispatchEvent(new CustomEvent('sr-tool-opt', { detail: { channel: 'R', key, v } })); this.boardTool(tool); this.setState({ pop: null }); };
+    const row = (label, on2, go, x) => ({ label, on: on2, bg: on2 ? 'var(--sel-soft, var(--fill))' : 'transparent', go, isDot: true, isLine: false, isIcon: false, rad: '50%', fill: '#fff', bd: 'transparent', ...x });
+    const PALN = PAL.map(p => p.label), STK = [['#F5E3A0', 'Butter'], ['#CFE5D4', 'Sage'], ['#D2DCF2', 'Sky'], ['#F2D0D0', 'Rose'], ['#E4D6F0', 'Lilac'], ['#FFFFFF', 'White']];
+    const nibs = cur => [['Fine', 1.4, 2, 1.5], ['Medium', 2, 3, 2.5], ['Bold', 3.4, 5, 4]].map(([label, pw, lw, bw]) => row(label, onB ? (bv.penW || 2.5) === bw : s.penW === pw, () => onB ? bOpt('penW', bw, 'pen') : (this.setState({ penW: pw, pop: null }), this.setTool('pen')), { isDot: false, isLine: true, lw }));
+    let popCols = [];
+    if (s.pop === 'highlight') popCols = onB
+      ? [{ title: 'Highlighter · Colour', rows: PAL.map((p, i) => row(PALN[i], bv.hlColor === p.fill, () => bOpt('hlColor', p.fill, 'highlighter'), { fill: p.fill, bd: p.deep })) }]
+      : [{ title: 'Highlighter · Tag & colour', hasNew: true, onNew: () => { this.setState({ pop: null }); this.openTagEditor(null, id => this.setState({ cat: id })); }, rows: tl.map(c => row(c.name, s.cat === c.id, () => { this.setState({ cat: c.id, pop: null }); this.setTool('highlight'); }, { fill: c.fill, bd: c.deep })) }];
+    if (s.pop === 'pen') popCols = onB
+      ? [{ title: 'Ink colour', rows: [['Ink', '#2B2A55'], ...PAL.map((p, i) => [PALN[i], p.deep])].map(([label, c]) => row(label, (bv.penColor || '#2B2A55') === c, () => bOpt('penColor', c, 'pen'), { fill: c })) }, { title: 'Nib', bl: '1px solid var(--line)', rows: nibs() }]
+      : [{ title: 'Ink colour', rows: PEN_INKS.map(([label, c]) => row(label, s.penColor === c, () => { this.setState({ penColor: c, pop: null }); this.setTool('pen'); }, { fill: c })) }, { title: 'Nib', bl: '1px solid var(--line)', hasStylus: true, rows: nibs() }];
+    if (s.pop === 'note') popCols = onB
+      ? [{ title: 'Sticky · Colour', rows: STK.map(([c, label]) => row(label, bv.stickyFill === c, () => bOpt('stickyFill', c, 'sticky'), { fill: c, bd: 'rgba(43,42,85,.18)', rad: '5px' })) }]
+      : [{ title: 'Sticky note · Tag', hasNew: true, onNew: () => { this.setState({ pop: null }); this.openTagEditor(null, id => this.setState({ noteCat: id })); }, rows: tl.map(c => row(c.name, s.noteCat === c.id, () => { this.setState({ noteCat: c.id, pop: null }); this.setTool('note'); }, { fill: c.fill, bd: c.deep, rad: '5px' })) }];
+    if (s.pop === 'shape') popCols = [{ title: 'Shape', rows: (bv.shapes || []).map(([k, ic, name]) => row(name, bv.shape === k, () => bOpt('shape', k, 'shape'), { isDot: false, isIcon: true, ic: 'ph ph-' + ic })) }];
+    popCols = popCols.map(c => ({ bl: 'none', hasNew: false, hasStylus: false, onNew: null, ...c }));
+    const popOpen = {}, popIs = {}, popBg = {};
+    ['highlight', 'pen', 'note', 'shape'].forEach(k => { popIs[k] = s.pop === k; popBg[k] = s.pop === k ? 'var(--fill)' : 'transparent'; popOpen[k] = e => { if (s.pop === k) { this.setState({ pop: null }); return; } const tr = e.currentTarget.closest('[role=toolbar]'), par = tr && tr.parentElement, br = e.currentTarget.previousElementSibling ? e.currentTarget.previousElementSibling.getBoundingClientRect() : e.currentTarget.getBoundingClientRect(), pr = par ? par.getBoundingClientRect() : { left: 0, width: window.innerWidth }; const x = br.left + br.width / 2 - pr.left; const half = (k === 'pen' ? 480 : 252) / 2 + 8; this.setState({ pop: k, popX: Math.max(half, Math.min(pr.width - half, x)) }); }; });
+    this._pop = { popOn: !!s.pop && popCols.length > 0, popCols, popX: s.popX, popOpen, popIs, popBg };
+    this._sh = sh;
+    ['pen', 'highlighter', 'eraser', 'shape'].forEach(id => { trB[id] = { on: bt === id, bg: bt === id ? on : off, go: () => this.boardTool(id) }; });
+    trB.sticky = { on: bt === 'sticky', y: bt === 'sticky' ? 8 : 22, go: () => this.boardTool('sticky') };
 
     const pages = Array.from({ length: NP }, (_, i) => ({ key: s.docId + (i + 1), n: i + 1, x: POS[i + 1].x, y: POS[i + 1].y, h: HS[i + 1] || PH, bm: (s.bms[s.docId] || []).includes(i + 1), rib: this.bmRib(), onBm: e => { e && e.stopPropagation && e.stopPropagation(); this.setState({ bmPop: i + 1, bmPopDraft: this.bmName(i + 1) }); } }));
 
@@ -2199,7 +2333,8 @@ class Component extends DCLogic {
         key: h.id + i, x: o.x + r.x, y: o.y + r.y, w: r.w, h: r.h,
         bg: hlStyle === 'underline' ? 'transparent' : c.fill, bb: hlStyle === 'underline' ? '2px' : '0px', bc: c.deep,
         ring: lit ? `0 0 0 1.5px ${c.deep}` : 'none', pe: drawTool || placing ? 'none' : 'auto',
-        onClick: e => { e.stopPropagation(); this.setState({ activeHl: h.id, selMenu: null }); }
+        onClick: e => { e.stopPropagation(); if (this.state.tool === 'select' && this.linkAt(e)) return; this.setState({ activeHl: h.id, selMenu: null }); },
+        onDrag: e => { const d = this.excerpt(h); e.dataTransfer.setData('application/x-sr-excerpt', JSON.stringify(d)); e.dataTransfer.setData('text/plain', d.text); e.dataTransfer.effectAllowed = 'copy'; }
       }));
     });
     const searchRects = [];
@@ -2257,7 +2392,7 @@ class Component extends DCLogic {
     let selMenu = null;
     if (s.selMenu) {
       const m = s.selMenu, o = POS[m.page];
-      selMenu = { x: o.x + m.rects[0].x, y: o.y + m.rects[0].y, cats: tagList.map(c => ({ key: c.id, name: c.name, fill: c.fill, deep: c.deep, ...D(c), onClick: () => this.addHl(m, c.id) })), onNew: () => this.openTagEditor(null, id => this.addHl(m, id)), onNote: () => this.addHl(m, s.cat, true), onCopy: () => { copy(m.text); this.setState({ selMenu: null }); } };
+      selMenu = { x: o.x + m.rects[0].x, y: o.y + m.rects[0].y, cats: tagList.map(c => ({ key: c.id, name: c.name, fill: c.fill, deep: c.deep, ...D(c), onClick: () => this.addHl(m, c.id) })), onNew: () => this.openTagEditor(null, id => this.addHl(m, id)), onNote: () => this.addHl(m, s.cat, true), onCopy: () => { copy(m.text); this.setState({ selMenu: null }); }, onBoard: () => { this.addHl(m, s.cat); this.toBoard('quote', this.excerpt({ ...m, cat: s.cat })); } };
     }
     let hlPop = null; const ah = A.hls.find(h => h.id === s.activeHl);
     if (ah) {
@@ -2266,7 +2401,7 @@ class Component extends DCLogic {
         x: o.x + ah.rects[0].x, y: o.y + ah.rects[0].y, catName: T(ah.cat).name, noteLabel: has ? 'Open note' : 'Add note',
         cats: tagList.map(c => ({ key: c.id, name: c.name, fill: c.fill, deep: c.deep, ...D(c), ring: c.id === ah.cat ? 'var(--sel)' : 'transparent', onClick: () => this.setCat('hls', ah.id, c.id) })),
         onNew: () => this.openTagEditor(null, id => this.setCat('hls', ah.id, id)),
-        onNote: () => this.noteForHl(ah), onCopy: () => copy(ah.text), delLabel: 'Remove', onDel: () => { this.delHl(ah.id, false); this.setState({ activeHl: null }); }
+        onNote: () => this.noteForHl(ah), onCopy: () => copy(ah.text), onBoard: () => { this.setState({ activeHl: null }); this.toBoard('quote', this.excerpt(ah)); }, delLabel: 'Remove', onDel: () => { this.delHl(ah.id, false); this.setState({ activeHl: null }); }
       };
     }
 
@@ -2307,11 +2442,7 @@ class Component extends DCLogic {
       return { key: String(c.id), name: c.name, fill: c.id === null ? '#2B2A55' : (trayTool === 'pen' ? c.ink : c.fill), deep: c.id === null ? '#2B2A55' : c.deep, ...D(c), bs: 'solid', bg: sel ? 'var(--surface)' : 'transparent', border: sel ? c.deep : 'transparent', onClick: () => this.setState({ [curKey]: c.id }) };
     }) : [];
     const widthChips = [[1.4, 5], [2, 8], [3.4, 12]].map(([w, size]) => ({ key: w, size, ring: s.penW === w ? 'var(--sel)' : 'transparent', onClick: () => this.setState({ penW: w }) }));
-    const showTray = !['select', 'highlight', 'pen', 'note'].includes(s.tool) && !s.locked;
-    const noteMenuItems = tagList.map(c => ({ key: String(c.id), name: c.name, ...D(c), deep: c.deep, bg: s.noteCat === c.id ? 'var(--fill)' : 'transparent', tick: s.noteCat === c.id ? 1 : 0, onClick: () => { this.setTool('note'); this.setState({ noteCat: c.id, toolMenu: null }); } }));
-    const hlMenuItems = tagList.map(c => ({ key: String(c.id), name: c.name, ...D(c), deep: c.deep, bg: s.cat === c.id ? 'var(--fill)' : 'transparent', tick: s.cat === c.id ? 1 : 0, onClick: () => { this.setTool('highlight'); this.setState({ cat: c.id, toolMenu: null }); } }));
-    const penInkItems = PEN_INKS.map(([name, col]) => ({ key: col, name, fill: col, deep: col, mark: '', markSize: 10, bg: s.penColor === col ? 'var(--fill)' : 'transparent', tick: s.penColor === col ? 1 : 0, onClick: () => { this.setTool('pen'); this.setState({ penColor: col }); } }));
-    const penNibItems = [[1.4, 'Fine', 2], [2, 'Medium', 3.5], [3.4, 'Bold', 6]].map(([w, name, size]) => ({ key: w, name, size, inkColor: s.penColor, bg: s.penW === w ? 'var(--fill)' : 'transparent', tick: s.penW === w ? 1 : 0, onClick: () => { this.setTool('pen'); this.setState({ penW: w }); } }));
+    const showTray = (s.tool === 'eraser' || s.tool === 'sign') && !s.locked;
 
     // tag modal
     const te = s.tagEdit, tp = this.pal()[te.pal] || this.pal()[0];
@@ -2398,22 +2529,40 @@ class Component extends DCLogic {
       stopDown: e => e.stopPropagation(), keepSel: e => e.preventDefault(), stopClick: e => e.stopPropagation(),
       placing: placing && !s.locked && !!s.docId, placeAt: this.placeAt,
       // dock
-      t, tb, curCatFill: T(s.cat).fill, curCatDeep: T(s.cat).deep, curInk: s.penColor,
+      t, tb, lay, trB, pk, sh: this._sh, ...this._pop, penOnlyKnobL: s.penOnly ? 23 : 3,
+      undoAny: () => (ctx === 'board' ? this.boardTool('undo', true) : this.undo()), redoAny: () => (ctx === 'board' ? this.boardTool('redo', true) : this.redo()),
+      undoAnyOp: ctx === 'board' ? ((s.boardUndo || [0])[0] ? 1 : 0.35) : (this.hist.length ? 1 : 0.35), redoAnyOp: ctx === 'board' ? ((s.boardUndo || [0, 0])[1] ? 1 : 0.35) : (this.fut.length ? 1 : 0.35),
+      trayBoard: false, bOptLabel: s.boardOpts ? s.boardOpts.label : '',
+      bOptColors: s.boardOpts && s.boardOpts.kind === 'colors' ? s.boardOpts.list.map(v => ({ c: v, t: v, rad: s.boardOpts.key === 'stickyFill' ? '4px' : '50%', ring: v === s.boardOpts.cur ? 'var(--sel)' : 'transparent', go: () => window.dispatchEvent(new CustomEvent('sr-tool-opt', { detail: { channel: 'R', key: s.boardOpts.key, v } })) })) : [],
+      bOptShapes: s.boardOpts && s.boardOpts.kind === 'shapes' ? s.boardOpts.list.map(([v, ic, name]) => ({ ic: 'ph ph-' + ic, t: name, bg: v === s.boardOpts.cur ? 'var(--sel)' : 'transparent', go: () => window.dispatchEvent(new CustomEvent('sr-tool-opt', { detail: { channel: 'R', key: 'shape', v } })) })) : [], showPageTools: s.layout !== 'board', hasBoardTools: s.layout !== 'read',
+      selOn: s.tool === 'select', wsRef: this.wsCb, trayRef: this.trayCb, trayScale: s.wsW && s.trayW ? Math.min(1, Math.max(0.6, (s.wsW - 24) / s.trayW)) : 1, pageSetRef: this.pageSetRef, boardSetRef: this.boardSetRef,
+      pgPos: pgOn ? 'relative' : 'absolute', bdPos: pgOn ? 'absolute' : 'relative',
+      pgY: pgOn ? 0 : 110, pgOp: pgOn ? 1 : 0, pgPE: pgOn ? 'auto' : 'none', pgDl: pgOn ? 120 : 0, pgHidden: !pgOn,
+      bdY: pgOn ? 110 : 0, bdOp: pgOn ? 0 : 1, bdPE: pgOn ? 'none' : 'auto', bdDl: pgOn ? 0 : 120, bdHidden: pgOn,
+      optY: showTray && pgOn && !s.pop ? 0 : 24, optOp: showTray && pgOn && !s.pop ? 1 : 0, optPE: showTray && pgOn && !s.pop ? 'auto' : 'none',
+      focusPage: () => { if (s.paneFocus !== 'page') this.setState({ paneFocus: 'page' }); },
+      focusBoard: () => { if (s.paneFocus !== 'board') this.setState({ paneFocus: 'board' }); },
+      splitDown: this.splitDown, splitReset: () => { this.setState({ boardPct: 48 }); this.savePref({ boardPct: 48 }); setTimeout(() => this.fit(), 50); },
+      divDisp: s.layout === 'split' ? 'block' : 'none', divLine: s.dragSplit ? 'var(--text-3)' : 'var(--line)', divGrip: s.dragSplit ? 'var(--text-2)' : 'var(--line-3)', wsSelect: s.dragSplit ? 'none' : 'auto',
+      viewerDisp: s.docId && s.layout === 'board' ? 'none' : 'flex', boardDisp: !s.docId || s.layout === 'read' ? 'none' : 'flex', boardFlex: s.layout === 'board' ? '1 1 0' : '0 0 ' + s.boardPct + '%',
+      boardKey: 'studyreader.board:' + s.docId, boardSub: (s.fileName || 'PDF') + '.pdf · drag in thumbnails, highlights and snips',
+      boardNotes: A.stickies.filter(x => (x.text || '').trim()).map(x => { const c = T(x.cat); return { id: x.id, page: x.page, text: x.text, fill: c.fill, deep: c.deep, catName: c.name }; }),
+      boardSnip: () => this.setTool('snip'), boardOpenPage: n => { if (s.layout === 'board') this.setLayout('split'); setTimeout(() => this.goPage(n), s.layout === 'board' ? 160 : 0); },
+      boardHint: 'Ctrl-scroll to zoom',
+      snipOn: s.tool === 'snip' && !s.locked, snipDown: this.snipDown, hasSnipR: !!s.snipR, snipR: s.snipR || { x: 0, y: 0, w: 0, h: 0 },
+      curCatFill: T(s.cat).fill, curCatDeep: T(s.cat).deep, curInk: s.penColor,
       undo: this.undo, redo: this.redo, undoOp: this.hist.length ? 1 : 0.35, redoOp: this.fut.length ? 1 : 0.35,
-      showTray, trayTags: !!curKey, tagChips, newTagFromTray: () => this.openTagEditor(null, id => this.setState({ [curKey]: id })),
-      curNoteFill: T(s.noteCat).fill, curNoteDeep: T(s.noteCat).deep, hlMenu: s.toolMenu === 'highlight', noteMenu: s.toolMenu === 'note', noteMenuItems, toggleNoteMenu: () => this.setState({ toolMenu: s.toolMenu === 'note' ? null : 'note' }), noteMenuNew: () => { this.setState({ toolMenu: null }); this.openTagEditor(null, id => { this.setTool('note'); this.setState({ noteCat: id }); }); }, penMenu: s.toolMenu === 'pen', hlMenuItems, penInkItems, penNibItems,
-      toggleHlMenu: () => this.setState({ toolMenu: s.toolMenu === 'highlight' ? null : 'highlight' }), togglePenMenu: () => this.setState({ toolMenu: s.toolMenu === 'pen' ? null : 'pen' }),
-      hlMenuNew: () => { this.setState({ toolMenu: null }); this.openTagEditor(null, id => { this.setTool('highlight'); this.setState({ cat: id }); }); },
-      trayInk: false, inkChips: [], trayPen: s.tool === 'pen', widthChips,
+      showTray, trayTags: false, tagChips, newTagFromTray: () => this.openTagEditor(null, id => this.setState({ [curKey]: id })),
+      trayInk: false, inkChips: [], trayPen: false, widthChips,
       togglePenOnly: () => this.setState({ penOnly: !s.penOnly }), penOnlyTrack: s.penOnly ? 'var(--ink)' : 'var(--off)', penOnlyKnob: s.penOnly ? 14 : 2,
-      trayEraser: s.tool === 'eraser', clearPageInk: this.askClearInk,
+      trayEraser: pgOn && s.tool === 'eraser', clearPageInk: this.askClearInk,
       isClearInk: s.modal === 'clearink' && !!s.clearInk, ciCancel: () => this.setState({ modal: null, clearInk: null }), ciConfirm: this.doClearInk,
       ciToggle: () => this.setState({ clearInk: { ...s.clearInk, notes: !s.clearInk.notes } }), ciOn: !!(s.clearInk && s.clearInk.notes),
       ciBoxBg: s.clearInk && s.clearInk.notes ? 'var(--text)' : 'transparent', ciBoxBorder: s.clearInk && s.clearInk.notes ? 'var(--text)' : 'var(--line-3)', ciTick: s.clearInk && s.clearInk.notes ? 1 : 0,
       ciTitle: s.clearInk ? `Clear ink on p. ${pad(s.clearInk.page)}?` : '', ciConfirmLabel: s.clearInk && s.clearInk.notes ? 'Clear ink and notes' : 'Clear ink',
       ciBody: s.clearInk ? `This erases ${A.strokes.filter(k => k.page === s.clearInk.page).length} handwritten stroke${A.strokes.filter(k => k.page === s.clearInk.page).length === 1 ? '' : 's'}. Highlights stay. You can undo with Ctrl Z.` : '',
       ciNotesLabel: s.clearInk ? (() => { const n = A.stickies.filter(x => x.page === s.clearInk.page).length + A.texts.filter(x => x.page === s.clearInk.page).length; return n ? `Also delete the ${n === 1 ? '1 note' : n + ' notes'} and typed text on this page` : 'Also delete notes on this page (none yet)'; })() : '',
-      traySign: s.tool === 'sign', hasToast: !!s.toast, toast: s.toast,
+      traySign: pgOn && s.tool === 'sign', hasToast: !!s.toast, toast: s.toast,
       // left
       tabs: s.tabs.map(t => { const on = t.id === s.docId; return { key: t.id, name: on ? s.fileName : t.name, on, closable: true, bg: on ? 'var(--surface)' : 'transparent', border: on ? 'var(--line)' : 'transparent', color: on ? 'var(--text)' : 'var(--text-2)', fw: on ? 500 : 400, onClick: () => this.switchTab(t.id), onClose: e => { e.stopPropagation(); this.closeTab(t.id); } }; }),
       barRef: this.barRef, clusterRef: this.clusterRef, rightRef: this.rightRef, leftColRef: this.leftColRef, barPadL: s.barPadL, barPadR: s.barPadR, onDeskDown: this.onDeskDown, barCols: s.barCols, rightCol: s.barWrap ? '1 / -1' : 'auto', rightJust: s.barWrap ? 'flex-end' : 'normal', showFileCol: s.vw >= 1180 && !!s.docId, curFontShort: { sans: 'Sans', mixed: 'Mixed', serif: 'Serif', mono: 'Mono' }[s.font] || 'Sans', curFontA: F.btn, curFontB: s.font === 'mixed' ? SANS : F.btn, darkTrack: this.isDarkNow(s) ? 'var(--ink)' : 'var(--off)', darkKnob: this.isDarkNow(s) ? 14 : 2, wideBar: s.vw >= 1180, searchMin: s.vw >= 1180 ? 140 : 96,
@@ -2421,7 +2570,8 @@ class Component extends DCLogic {
         return { pvIsImg: !!img, pvImgEl: img ? React.createElement('img', { src: img, style: { width: '100%', maxHeight: 64, objectFit: 'contain', objectPosition: 'left bottom', display: 'block' } }) : null, pvIsType: isType, pvEmpty: !img && !isType,
           pvFoot: s.sigLabel || s.sigDate, pvLine: s.sigLabel ? '1px solid #2B2A55' : '0', pvLabel: s.sigLabel ? 'Signed' : '', pvDate: s.sigDate ? fmtDate() : '' }; })(),
       leftOpen: !!s.left, isToc: s.left === 'toc', isFile: s.left === 'file', isThumbs: s.left === 'thumbs', leftTitle: { file: 'File', thumbs: 'Thumbnails', toc: 'Contents', bm: 'Bookmarks' }[s.left] || '',
-      thumbs: s.left === 'thumbs' ? Array.from({ length: NP }, (_, i) => { const n = i + 1, on = n === s.page; return { key: s.docId + n, n, bm: (s.bms[s.docId] || []).includes(n), rib: this.bmRib(), img: this.thumbs[n] ? React.createElement('img', { src: this.thumbs[n], alt: '', draggable: false, style: { width: '100%', height: '100%', display: 'block', objectFit: 'cover' } }) : null, ready: !!this.thumbs[n], ratio: PW + ' / ' + (HS[n] || PH), ring: on ? '2px solid var(--text)' : '0 solid transparent', color: on ? 'var(--text)' : 'var(--text-2)', fw: on ? 600 : 400, dots: A.hls.some(x => x.page === n) || A.stickies.some(x => x.page === n) || A.texts.some(x => x.page === n) || A.strokes.some(x => x.page === n), onClick: () => this.jump(() => this.goPage(n)) }; }) : [], numPages: NP,
+      thumbs: s.left === 'thumbs' ? Array.from({ length: NP }, (_, i) => { const n = i + 1, on = n === s.page; return { key: s.docId + n, n, bm: (s.bms[s.docId] || []).includes(n), rib: this.bmRib(), img: this.thumbs[n] ? React.createElement('img', { src: this.thumbs[n], alt: '', draggable: false, style: { width: '100%', height: '100%', display: 'block', objectFit: 'cover' } }) : null, ready: !!this.thumbs[n], ratio: PW + ' / ' + (HS[n] || PH), ring: on ? '2px solid var(--text)' : '0 solid transparent', color: on ? 'var(--text)' : 'var(--text-2)', fw: on ? 600 : 400, dots: A.hls.some(x => x.page === n) || A.stickies.some(x => x.page === n) || A.texts.some(x => x.page === n) || A.strokes.some(x => x.page === n), onClick: () => this.jump(() => this.goPage(n)),
+        onDrag: e => { e.dataTransfer.setData('application/x-sr-page', JSON.stringify(this.pageCard(n))); e.dataTransfer.effectAllowed = 'copy'; if (s.layout === 'read') this.setLayout('split'); } }; }) : [], numPages: NP,
       fileMenu: s.fileMenu, fileMenuBg: s.left === 'file' ? 'var(--fill)' : off, toggleFileMenu: () => this.setState({ left: s.left === 'file' ? null : 'file' }), fileRef: this.fileRef, onOpenFile: this.onOpenFile, pickFile: this.pickFile,
       menuSave: () => { this.setState({ fileMenu: false }); this.doSave(); }, menuSaveAs: () => this.setState({ fileMenu: false, modal: 'saveas', saveAs: { name: s.fileName + ' (annotated)', fmt: 'pdf' } }), menuExport: this.exportNotes,
       isSpread: s.view === 'spread', coverSep: s.coverSep !== false, coverBoxBg: s.coverSep !== false ? 'var(--ink)' : 'var(--surface)', toggleCoverSep: () => { const v = s.coverSep === false; this.savePref({ coverSep: v }); this.setState({ coverSep: v }); },
