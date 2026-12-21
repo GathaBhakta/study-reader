@@ -10,6 +10,7 @@
 <style>x-dc{display:none!important}html,body{margin:0;height:100%;background:#F0F0F3}@media (prefers-color-scheme:dark){html,body{background:#111118}}</style>
 <script src="./vendor/react.production.min.js"></script>
 <script src="./vendor/react-dom.production.min.js"></script>
+<script src="./library.js"></script>
 <script src="./boot.js"></script>
 </head>
 <body>
@@ -39,12 +40,16 @@ textarea::placeholder,input::placeholder{color:#5A5872}
 [data-theme="winter-dark"]{--surface:#111925;--text:#E6EEF8;--text-2:#B8C6DA;--text-3:#98A8BF;--line:#29374E;--line-2:#1F2A3C;--line-3:#3E4F6A;--fill:#172131;--fill-2:#141D2B;--sel:#1F3048;--desk:#090F18;--ink:#9DC3F1;--on-ink:#0F1A2A;--ink-hover:#C2DAF7;--off:#52607A;--danger:#F2A7BC;--danger-bg:#3A2230;--brand:#9DC3F1;color-scheme:dark}
 [data-theme="fall-light"]{--surface:#FFFDF9;--text:#3A2113;--text-2:#5C4131;--text-3:#6E5444;--line:#E9D4BD;--line-2:#F1E3D3;--line-3:#D0B192;--fill:#FAEFE2;--fill-2:#FCF6EE;--sel:#FADFC8;--desk:#F4EFE9;--ink:#933F10;--on-ink:#FFFFFF;--ink-hover:#7A340C;--off:#9A8372;--danger:#7A2E45;--danger-bg:#F7E6EA;--brand:#E8894A;color-scheme:light}
 [data-theme="fall-dark"]{--surface:#211711;--text:#F7E9DC;--text-2:#D8BFA9;--text-3:#B9A08B;--line:#45332A;--line-2:#33261F;--line-3:#5E4838;--fill:#2B1E16;--fill-2:#261A13;--sel:#4A2C19;--desk:#140D09;--ink:#F2A365;--on-ink:#2A170B;--ink-hover:#F7C094;--off:#6E5747;--danger:#F2A7BC;--danger-bg:#3A2230;--brand:#F2A365;color-scheme:dark}
+.sr-frame img{transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease}
+.sr-card:hover .sr-frame img,.sr-frame:focus-visible img{transform:translateY(-5px);box-shadow:0 10px 24px rgba(20,20,40,.22)}
+@media (prefers-reduced-motion:reduce){.sr-frame img{transition:none}}
 [data-theme] textarea::placeholder,[data-theme] input::placeholder{color:var(--text-3)}
 </style>
 </helmet>
 <div data-theme="{{ theme }}" style="height:100vh;display:flex;flex-direction:column;font-family:{{ fUi }};font-size:13px;color:var(--text);background:var(--surface);overflow:hidden;position:relative">
 
   <div role="tablist" style="flex:none;height:40px;scrollbar-width:none;display:flex;align-items:stretch;gap:0;padding:0 calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)) 0 0;-webkit-app-region:drag;background:var(--fill);border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;position:relative;z-index:31">
+    <button onClick="{{ goHome }}" title="Home" aria-label="Home" aria-pressed="{{ homeOn }}" style="-webkit-app-region:no-drag;width:48px;flex:none;border:0;border-right:1px solid var(--line);background:{{ homeBg }};cursor:pointer;display:grid;place-items:center;color:var(--text)" style-hover="background:var(--sel)"><i class="ph ph-house" style="font-size:18px"></i></button>
     <sc-for list="{{ tabs }}" as="ft">
       <div role="tab" aria-selected="{{ ft.on }}" onClick="{{ ft.onClick }}" title="{{ ft.name }}.pdf" style="-webkit-app-region:no-drag;height:40px;min-width:144px;max-width:248px;flex:0 1 auto;display:flex;align-items:center;gap:8px;padding:0 8px 0 16px;border-right:1px solid var(--line);border-bottom:1px solid {{ ft.border }};margin-bottom:-1px;background:{{ ft.bg }};color:{{ ft.color }};cursor:pointer;font-size:12.5px;font-weight:{{ ft.fw }}" style-hover="color:var(--text)">
         <svg width="16" height="16" viewBox="0 0 32 32" style="flex:none;fill:currentColor;stroke:none"><path d="M26.7075 10.2925L19.7075 3.2925C19.6146 3.19967 19.5042 3.12605 19.3829 3.07586C19.2615 3.02568 19.1314 2.9999 19 3H7C6.46957 3 5.96086 3.21071 5.58579 3.58579C5.21071 3.96086 5 4.46957 5 5V27C5 27.5304 5.21071 28.0391 5.58579 28.4142C5.96086 28.7893 6.46957 29 7 29H25C25.5304 29 26.0391 28.7893 26.4142 28.4142C26.7893 28.0391 27 27.5304 27 27V11C27.0001 10.8686 26.9743 10.7385 26.9241 10.6172C26.8739 10.4958 26.8003 10.3854 26.7075 10.2925ZM20 6.41375L23.5863 10H20V6.41375ZM25 27H7V5H18V11C18 11.2652 18.1054 11.5196 18.2929 11.7071C18.4804 11.8946 18.7348 12 19 12H25V27Z"></path></svg>
@@ -357,7 +362,7 @@ textarea::placeholder,input::placeholder{color:#5A5872}
           <button onClick="{{ jbFwdDismiss }}" title="Dismiss" aria-label="Dismiss" style="width:36px;height:36px;border:0;border-radius:18px;display:grid;place-items:center;background:transparent;color:inherit;cursor:pointer" style-hover="background:var(--fill)"><svg width="14" height="14" viewBox="0 0 32 32" style="fill:currentColor;stroke:none"><path d="M25.7076 24.2925C25.8005 24.3854 25.8742 24.4957 25.9245 24.6171C25.9747 24.7385 26.0006 24.8686 26.0006 25C26.0006 25.1314 25.9747 25.2615 25.9245 25.3829C25.8742 25.5043 25.8005 25.6146 25.7076 25.7075C25.6147 25.8004 25.5044 25.8741 25.383 25.9244C25.2616 25.9747 25.1315 26.0006 25.0001 26.0006C24.8687 26.0006 24.7386 25.9747 24.6172 25.9244C24.4958 25.8741 24.3855 25.8004 24.2926 25.7075L16.0001 17.4138L7.70757 25.7075C7.51993 25.8951 7.26543 26.0006 7.00007 26.0006C6.7347 26.0006 6.48021 25.8951 6.29257 25.7075C6.10493 25.5199 5.99951 25.2654 5.99951 25C5.99951 24.7346 6.10493 24.4801 6.29257 24.2925L14.5863 16L6.29257 7.70751C6.10493 7.51987 5.99951 7.26537 5.99951 7.00001C5.99951 6.73464 6.10493 6.48015 6.29257 6.29251C6.48021 6.10487 6.7347 5.99945 7.00007 5.99945C7.26543 5.99945 7.51993 6.10487 7.70757 6.29251L16.0001 14.5863L24.2926 6.29251C24.4802 6.10487 24.7347 5.99945 25.0001 5.99945C25.2654 5.99945 25.5199 6.10487 25.7076 6.29251C25.8952 6.48015 26.0006 6.73464 26.0006 7.00001C26.0006 7.26537 25.8952 7.51987 25.7076 7.70751L17.4138 16L25.7076 24.2925Z"></path></svg></button>
         </div>
       </sc-if>
-      <div ref="{{ scrollRef }}" onScroll="{{ onScroll }}" onPointerDown="{{ onDeskDown }}" style="flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable both-edges;background:var(--desk)">
+      <div ref="{{ scrollRef }}" onScroll="{{ onScroll }}" onPointerDown="{{ onDeskDown }}" style="flex:1;min-height:0;overflow:{{ deskOverflow }};scrollbar-gutter:stable both-edges;background:var(--desk)">
         <div style="width:{{ wrapW }}px;height:{{ wrapH }}px;margin:24px auto 120px;overflow:hidden;filter:{{ docFilter }}">
           <div ref="{{ stageRef }}" onPointerDown="{{ onStageDown }}" onMouseDown="{{ onStageMouseDown }}" onPointerUp="{{ onStageUp }}" onPointerMove="{{ onStageMove }}" onPointerLeave="{{ onStageLeave }}" data-linkhover="{{ linkAttr }}" style="width:{{ stageW }}px;height:{{ stageH }}px;position:relative;transform:scale({{ zoom }});transform-origin:0 0;user-select:{{ userSelect }};cursor:{{ stageCursor }}">
 
@@ -511,18 +516,6 @@ textarea::placeholder,input::placeholder{color:#5A5872}
       </div>
     </div>
   </sc-if>
-
-      <sc-if value="{{ noDoc }}">
-        <div role="region" aria-label="Open a PDF" style="position:absolute;inset:0;z-index:15;display:grid;place-items:center;padding:24px;overflow:auto">
-          <div style="width:440px;max-width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:36px 32px 32px;background:var(--surface);border:1.5px {{ dropBorder }} {{ dropColor }};border-radius:24px;box-shadow:0 20px 50px rgba(43,42,85,.06)">
-            <div style="width:56px;height:56px;border-radius:18px;background:var(--fill);display:grid;place-items:center;margin-bottom:12px"><svg width="28" height="28" viewBox="0 0 32 32" style="fill:currentColor;stroke:none"><path d="M26.7075 10.2925L19.7075 3.2925C19.6146 3.19967 19.5042 3.12605 19.3829 3.07586C19.2615 3.02568 19.1314 2.9999 19 3H7C6.46957 3 5.96086 3.21071 5.58579 3.58579C5.21071 3.96086 5 4.46957 5 5V27C5 27.5304 5.21071 28.0391 5.58579 28.4142C5.96086 28.7893 6.46957 29 7 29H25C25.5304 29 26.0391 28.7893 26.4142 28.4142C26.7893 28.0391 27 27.5304 27 27V11C27.0001 10.8686 26.9743 10.7385 26.9241 10.6172C26.8739 10.4958 26.8003 10.3854 26.7075 10.2925ZM20 6.41375L23.5863 10H20V6.41375ZM25 27H7V5H18V11C18 11.2652 18.1054 11.5196 18.2929 11.7071C18.4804 11.8946 18.7348 12 19 12H25V27Z"></path></svg></div>
-            <div style="font-family:{{ fDisplay }};font-size:24px;line-height:1.25">{{ emptyTitle }}</div>
-            <div style="font-size:13.5px;line-height:1.6;color:var(--text-2);text-wrap:pretty;max-width:340px">Highlight passages, tag them, write in the margins and sign. Your marks stay on this device and come back whenever you reopen the file.</div>
-            <button onClick="{{ pickFile }}" style="height:46px;margin-top:18px;padding:0 22px;display:flex;align-items:center;gap:10px;border:0;border-radius:14px;background:var(--ink);color:var(--on-ink);cursor:pointer;font-size:14px" style-hover="background:var(--ink-hover)">Open PDF…<span style="font-family:{{ fMono }};font-size:11px;opacity:.7">Ctrl O</span></button>
-            <div style="font-size:12px;color:var(--text-3);margin-top:10px">or drop a PDF anywhere in this window</div>
-          </div>
-        </div>
-      </sc-if>
 
       <sc-if value="{{ dropOverlay }}">
         <div style="position:absolute;inset:12px;z-index:65;display:grid;place-items:center;border:2px dashed var(--text);border-radius:20px;background:color-mix(in srgb,var(--surface) 82%,transparent);font-family:{{ fDisplay }};font-size:20px;pointer-events:none">Drop to open</div>
@@ -1040,6 +1033,11 @@ textarea::placeholder,input::placeholder{color:#5A5872}
       </div>
     </div>
   </sc-if>
+  <sc-if value="{{ showHome }}">
+    <div role="region" aria-label="Home" style="position:absolute;left:0;right:0;top:40px;bottom:0;z-index:40">
+      <dc-import name="Home" home="{{ home }}" display-font="{{ fDisplay }}" ui-font="{{ fUi }}" mono-font="{{ fMono }}" hint-size="100%,100%" style="position:absolute;inset:0;width:100%;height:100%"></dc-import>
+    </div>
+  </sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;hlStyle&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;marker&quot;,&quot;underline&quot;],&quot;default&quot;:&quot;marker&quot;,&quot;tsType&quot;:&quot;'marker'|'underline'&quot;,&quot;section&quot;:&quot;Annotation&quot;}}">
@@ -1140,6 +1138,7 @@ class Component extends DCLogic {
     bmStyle: (() => { try { return JSON.parse(localStorage.getItem('sr-bm-style')) || { fill: 'ink', color: '#B4447F' }; } catch (e) { return { fill: 'ink', color: '#B4447F' }; } })(),
     bmNames: (() => { try { return JSON.parse(localStorage.getItem('sr-bm-names')) || {}; } catch (e) { return {}; } })(), bmPop: null, bmPopDraft: '', bmEdit: null, bmEditDraft: '', bmUndo: null,
     bmPromoOff: (() => { try { return !!localStorage.getItem('sr-bm-promo-off'); } catch (e) { return false; } })(),
+    home: true, covers: {}, homeProj: null, homeMsg: '', lib: window.SRLib.load(), legacy: window.SRLib.legacy(window.SRLib.load()),
     layout: 'read', paneFocus: 'page', boardPct: prefs.boardPct || 48, dragSplit: false, ctxWs: { page: 470, board: 380 }, boardTool: 'select', boardDrawer: false, snipR: null,
     jb: null, jbFwd: null, jbMenu: false, jbHist: [], tool: 'select', toolMenu: null, clearInk: null, cat: 'd', noteCat: 'k', textCat: null, penCat: null, penColor: '#2B2A55', penW: 2, penOnly: false, pop: null, popX: 0, boardVals: {},
     zoom: 1, page: 1, pageInput: '1', left: null, right: true, view: prefs.view || 'single', coverSep: prefs.coverSep ?? true, docId: null, numPages: 0, tabs: [], toc: [], fileMenu: false, dropping: false, linkHover: false, linkTip: null,
@@ -1173,7 +1172,7 @@ class Component extends DCLogic {
       cvOpts: CV_OPTS.map(([k, name]) => ({ key: k, name, on: s.cv === k, bg: s.cv === k ? 'var(--fill)' : 'transparent', onClick: () => setP({ cv: k }),
         dots: PALS[k].slice(0, 5).map((p, i) => { const m = (s.markers || k === 'mono') ? { mark: MARKS[i], dotFill: 'transparent', dotDeep: 'transparent' } : {}; return { key: i, deep: p.deep, ...D({ ...p, ...m }) }; }) })),
       markersOn: this.markersOn(), markTrack: tr(this.markersOn()), markKnob: this.markersOn() ? 14 : 2, toggleMarkers: () => setP({ markers: !s.markers }),
-      hasNudge: !!n && !s.follow, nudgePos: s.docId ? 'bottom:112px' : 'top:8px',
+      hasNudge: !!n && !s.follow, nudgePos: s.home || !s.docId ? 'bottom:24px' : 'bottom:112px',
       nudge: n ? { dot: SEASON_UI.find(x => x[0] === n)[2], d: SEASON_D[n], title: nName + ' is here. Try ' + nName + '?', body: SEASON_BLURB[n] + ' Your tags and pages stay the same.', tryLabel: 'Try ' + nName, keepLabel: 'Keep ' + curName,
         onTry: () => { setP({ season: n }); dismiss(); }, onKeep: dismiss, onFollow: () => { setP({ follow: true }); dismiss(); } } : {}
     };
@@ -1204,6 +1203,7 @@ class Component extends DCLogic {
     if (window.innerWidth < 900) this.setState({ left: null });
     setTimeout(() => this.fit(), 60);
     this.hookShell();
+    this.loadCovers();
     this.onKey = e => this.handleKey(e);
     this.onDocDown = e => {
       if (this.state.pop && !(e.target.closest && e.target.closest('[data-pop-menu]'))) this.setState({ pop: null });
@@ -1232,13 +1232,15 @@ class Component extends DCLogic {
     const leave = e => { if (isFiles(e) && --depth <= 0) { depth = 0; this.setState({ dropping: false }); } };
     const drop = e => {
       if (!isFiles(e)) return; e.preventDefault(); depth = 0; this.setState({ dropping: false });
-      [...e.dataTransfer.files].filter(f => isPdfName(f.name) || f.type === 'application/pdf').forEach(f => this.openFileObj(f));
+      const pdfs = [...e.dataTransfer.files].filter(f => isPdfName(f.name) || f.type === 'application/pdf');
+      // dropped onto a project page: file them there instead of opening
+      const s = this.state; if ((s.home || !s.docId) && s.homeProj) this.addFiles(s.homeProj, pdfs); else pdfs.forEach(f => this.openFileObj(f));
     };
     const flush = () => { if (this.docLoaded) { clearTimeout(this.saveT); this.persist(); } };
     window.addEventListener('dragover', over); window.addEventListener('dragenter', enter); window.addEventListener('dragleave', leave); window.addEventListener('drop', drop);
     window.addEventListener('beforeunload', flush);
     const api = window.studyReader;
-    if (api) { api.onOpenFile(f => { this.openChain = (this.openChain || Promise.resolve()).then(() => this.openDoc({ data: f.data, name: f.name.replace(/\.pdf$/i, '') })); }); api.onRequestClose && api.onRequestClose(() => this.requestClose()); api.ready(); }
+    if (api) { api.onOpenFile(f => { this.openChain = (this.openChain || Promise.resolve()).then(() => this.openDoc({ data: f.data, name: f.name.replace(/\.pdf$/i, ''), path: f.path })); }); api.onRequestClose && api.onRequestClose(() => this.requestClose()); api.ready(); }
     this.unhookShell = () => {
       window.removeEventListener('dragover', over); window.removeEventListener('dragenter', enter); window.removeEventListener('dragleave', leave); window.removeEventListener('drop', drop);
       window.removeEventListener('beforeunload', flush);
@@ -1249,10 +1251,11 @@ class Component extends DCLogic {
     const s = this.state, api = window.studyReader;
     if (s.docId && (s.anno !== s.savedAnno || s.tags !== s.savedTags)) this.setState({ modal: 'close', fileMenu: false, fontMenu: false, searchOpen: false, lockMenu: false });
     else { clearTimeout(this.saveT); this.persist(); api && api.confirmClose(); }
+    if (s.docId && s.home) this.setState({ home: false });
   }
   openFileObj(f) {
     this.openChain = (this.openChain || Promise.resolve()).then(async () => {
-      try { await this.openDoc({ data: new Uint8Array(await f.arrayBuffer()), name: f.name.replace(/\.pdf$/i, '') }); }
+      try { await this.openDoc({ data: new Uint8Array(await f.arrayBuffer()), name: f.name.replace(/\.pdf$/i, ''), path: this.pathOf(f) }); }
       catch (e) { this.flash('Couldn\'t read that file'); }
     });
     return this.openChain;
@@ -1332,13 +1335,20 @@ class Component extends DCLogic {
     const gen = this.gen = (this.gen || 0) + 1;
     if (this.docLoaded) { clearTimeout(this.saveT); this.persist(); }
     try {
-      this.setState({ pdfStatus: 'Opening PDF…', fileMenu: false });
+      this.setState({ pdfStatus: 'Opening PDF…', fileMenu: false, homeMsg: '' });
+      if (!src.data && !src.url) {
+        const data = src.path && window.studyReader ? await window.studyReader.readPdf(src.path) : null;
+        if (gen !== this.gen) return;
+        if (!data) { this.setState({ pdfStatus: '', home: true, homeMsg: `Couldn't find ${src.name}.pdf. It may have been moved or deleted. Open it from its new place and your marks will come back.` }); return; }
+        src = { ...src, data };
+      }
       const pdfjs = this.pdfjs || (this.pdfjs = await import(PDFJS + 'pdf.min.mjs'));
       pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
       const doc = await pdfjs.getDocument(src.url ? { url: src.url } : { data: src.data.slice() }).promise;
       if (gen !== this.gen) return;
       const id = src.id || ('f' + ((doc.fingerprints && doc.fingerprints[0]) || uid()));
-      if (!this.srcs[id]) this.srcs[id] = { url: src.url, data: src.data, name: src.name };
+      const had = this.srcs[id] || {};
+      this.srcs[id] = { url: src.url, data: src.data || had.data, name: src.name, path: src.path || had.path };
       const vps = [];
       for (let i = 1; i <= doc.numPages; i++) { const p = await doc.getPage(i), v1 = p.getViewport({ scale: 1 }); vps.push({ p, w1: v1.width, h: Math.round(PW * v1.height / v1.width) }); }
       if (gen !== this.gen) return;
@@ -1347,19 +1357,25 @@ class Component extends DCLogic {
       this.rs = {}; this.links = {}; this.vps = vps; this.renderDoneGen = -1;
       for (let n = 1; n <= 2000; n++) { const l = this.layerEl(n); if (!l) break; l.textContent = ''; }
       let saved = null; try { saved = JSON.parse(localStorage.getItem(keyFor(id)) || 'null'); } catch (e) {}
-      const cur = this.state.tabs.map(t => t.id === this.state.docId ? { ...t, name: this.state.fileName } : t);
-      const tabs = cur.some(t => t.id === id) ? cur : [...cur, { id, name: src.name }];
-      const first = !this.state.tabs.length;
-      const base = { tabs, docId: id, numPages: NP, page: 1, jb: null, jbFwd: null, jbMenu: false, jbHist: [], pageInput: '1', selMenu: null, activeHl: null, selSig: null, tagPick: null, search: { q: '', hits: [], idx: 0 }, searchOpen: false, toc: [], tool: 'select' };
+      // a name chosen in the app wins over the one on disk
+      const known = (window.SRLib.load().files.find(f => f.id === id) || {}).name;
+      let cur = this.state.tabs.map(t => t.id === this.state.docId ? { ...t, name: this.state.fileName } : t);
+      // the file behind a waiting tab may have changed since it was listed
+      if (src.expect && src.expect !== id) cur = cur.filter(t => t.id !== src.expect);
+      const proj = 'proj' in src ? { proj: src.proj } : {};
+      const tabs = cur.some(t => t.id === id) ? cur.map(t => t.id === id ? { ...t, ...proj } : t) : [...cur, { id, name: src.name, ...proj }];
+      const first = !this.docLoaded;
+      const base = { home: false, tabs, docId: id, numPages: NP, page: 1, jb: null, jbFwd: null, jbMenu: false, jbHist: [], pageInput: '1', selMenu: null, activeHl: null, selSig: null, tagPick: null, search: { q: '', hits: [], idx: 0 }, searchOpen: false, toc: [], tool: 'select' };
       if (first && !this.state.left && window.innerWidth >= 900) base.left = 'toc';
       if (saved && saved.anno) {
         const anno = { ...EMPTY, ...saved.anno };
-        Object.assign(base, { anno, savedAnno: saved.dirty ? EMPTY : anno, fileName: saved.fileName || src.name, manualAt: saved.manualAt || null, prot: saved.prot || { ...PROT0 }, locked: !!(saved.prot && saved.prot.on) });
+        Object.assign(base, { anno, savedAnno: saved.dirty ? EMPTY : anno, fileName: known || saved.fileName || src.name, manualAt: saved.manualAt || null, prot: saved.prot || { ...PROT0 }, locked: !!(saved.prot && saved.prot.on) });
         if (saved.savedSigs) base.savedSigs = saved.savedSigs;
-      } else Object.assign(base, { anno: EMPTY, savedAnno: EMPTY, fileName: src.name, manualAt: null, prot: { ...PROT0 }, locked: false });
+      } else Object.assign(base, { anno: EMPTY, savedAnno: EMPTY, fileName: known || src.name, manualAt: null, prot: { ...PROT0 }, locked: false });
       this.loadingDoc = true;
       await new Promise(r => this.setState(base, r));
       this.loadingDoc = false; this.docLoaded = true;
+      this.remember(id, { name: base.fileName, path: this.srcs[id].path, pages: NP, openedAt: Date.now() }, doc);
       await new Promise(r => this.fit(r));
       this.measureBar();
       const sc = this.scrollRef.current; if (sc) sc.scrollTop = 0;
@@ -1686,8 +1702,8 @@ class Component extends DCLogic {
   bmName(n) { const c = (this.state.bmNames[this.state.docId] || {})[n]; return c || this.autoBmName(n); }
   autoBmName(n) { return this.tocAt(n) || 'Page ' + n; }
   switchTab(id) {
-    if (id === this.state.docId) return;
-    const s = this.srcs[id]; if (s) this.openDoc({ ...s, id });
+    if (id === this.state.docId) { if (this.state.home) this.setState({ home: false }); return; }
+    this.openTab(id);
   }
   closeTab(id) {
     const tabs = this.state.tabs, i = tabs.findIndex(t => t.id === id); if (i < 0) return;
@@ -1695,7 +1711,7 @@ class Component extends DCLogic {
     if (id === this.state.docId) {
       clearTimeout(this.saveT); this.persist(); this.docLoaded = false;
       if (!rest.length) this.closeAll();
-      else { const next = rest[Math.min(i, rest.length - 1)]; this.setState({ tabs: rest }, () => this.openDoc({ ...this.srcs[next.id], id: next.id })); }
+      else { const next = rest[Math.min(i, rest.length - 1)]; this.setState({ tabs: rest }, () => this.openTab(next.id)); }
     } else this.setState({ tabs: rest });
     delete this.srcs[id];
   }
@@ -1704,7 +1720,151 @@ class Component extends DCLogic {
     this.gen = (this.gen || 0) + 1; NP = 0; HS = {}; HSV++;
     this.bmp = {}; this.words = {}; this.thumbs = {}; this.hist = []; this.fut = []; this.doc = null; this.loadingDoc = false;
     this.rs = {}; this.links = {}; this.vps = null; this.renderDoneGen = -1; this.popd = {}; this.painting = {}; this.wantText = new Set();
-    this.setState({ tabs: [], docId: null, numPages: 0, jb: null, jbFwd: null, jbMenu: false, jbHist: [], fileName: '', page: 1, pageInput: '1', toc: [], anno: EMPTY, savedAnno: EMPTY, manualAt: null, prot: { ...PROT0 }, locked: false, pdfStatus: '', tool: 'select', selMenu: null, activeHl: null, selSig: null, tagPick: null, search: { q: '', hits: [], idx: 0 }, searchOpen: false });
+    this.docLoaded = false;
+    this.setState({ home: true, lib: window.SRLib.load(), legacy: window.SRLib.legacy(window.SRLib.load()), tabs: [], docId: null, numPages: 0, jb: null, jbFwd: null, jbMenu: false, jbHist: [], fileName: '', page: 1, pageInput: '1', toc: [], anno: EMPTY, savedAnno: EMPTY, manualAt: null, prot: { ...PROT0 }, locked: false, pdfStatus: '', tool: 'select', selMenu: null, activeHl: null, selSig: null, tagPick: null, search: { q: '', hits: [], idx: 0 }, searchOpen: false });
+  }
+  // ---------- homescreen ----------
+  boardKeyNow() {
+    const s = this.state, pid = (s.tabs.find(t => t.id === s.docId) || {}).proj;
+    return pid && s.lib.projects.some(p => p.id === pid) ? window.SRLib.boardKey(pid) : 'studyreader.board:' + s.docId;
+  }
+  // a card on a shared board can point into another of the project's files
+  async openCardPage(n, srcId) {
+    if (this.state.layout === 'board') { this.setLayout('split'); await new Promise(r => setTimeout(r, 160)); }
+    if (srcId && srcId !== this.state.docId) {
+      if (!this.srcs[srcId]) {
+        const f = this.state.lib.files.find(x => x.id === srcId);
+        if (!f || !f.path) { this.flash('Open that file first to jump to this page'); return; }
+        const proj = (this.state.tabs.find(t => t.id === this.state.docId) || {}).proj || null;
+        this.srcs[srcId] = { name: f.name, path: f.path };
+        await new Promise(r => this.setState({ tabs: [...this.state.tabs, { id: srcId, name: f.name, proj }] }, r));
+      }
+      await this.openTab(srcId);
+      if (this.state.docId !== srcId) return;
+    }
+    this.goPage(n);
+  }
+  pathOf(f) { try { return (window.studyReader && window.studyReader.pathFor(f)) || ''; } catch (e) { return ''; } }
+  setLib(lib) { this.setState({ lib, legacy: window.SRLib.legacy(lib) }); }
+  async coverOf(doc) {
+    try {
+      const p = await doc.getPage(1), v = p.getViewport({ scale: 480 / p.getViewport({ scale: 1 }).width }), c = document.createElement('canvas');
+      c.width = Math.round(v.width); c.height = Math.round(v.height);
+      await p.render({ canvasContext: c.getContext('2d'), viewport: v }).promise;
+      return c.toDataURL('image/jpeg', 0.75);
+    } catch (e) { return ''; }
+  }
+  async remember(id, info, doc) {
+    this.setLib(window.SRLib.touch({ id, ...info }));
+    if (!this.state.covers[id]) await this.saveCover(id, doc);
+  }
+  async saveCover(id, doc) {
+    const cover = await this.coverOf(doc); if (!cover) return;
+    this.setState(s => ({ covers: { ...s.covers, [id]: cover } }));
+    try { await window.SRLib.putCover(id, cover); } catch (e) { console.warn('cover not saved', e && e.message); }
+  }
+  // read what is saved, then draw any that are missing, one file at a time
+  async loadCovers() {
+    let saved = {}; try { saved = await window.SRLib.allCovers(); } catch (e) {}
+    this.setLib(window.SRLib.dropOldCovers());
+    await new Promise(r => this.setState(s => ({ covers: { ...saved, ...s.covers } }), r));
+    if (!window.studyReader) return;
+    const pdfjs = this.pdfjs || (this.pdfjs = await import(PDFJS + 'pdf.min.mjs'));
+    pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
+    for (const f of window.SRLib.load().files) {
+      if (!f.path || this.state.covers[f.id]) continue;
+      try {
+        const data = await window.studyReader.readPdf(f.path); if (!data) continue;
+        const doc = await pdfjs.getDocument({ data }).promise;
+        // a different PDF may now sit at this path
+        if ('f' + ((doc.fingerprints && doc.fingerprints[0]) || '') === f.id) await this.saveCover(f.id, doc);
+        doc.destroy();
+      } catch (e) { /* protected or unreadable: it keeps the plain icon */ }
+    }
+  }
+  queue(fn) { this.openChain = (this.openChain || Promise.resolve()).then(fn).catch(e => console.warn('open failed', e && e.message)); return this.openChain; }
+  openTab(id) {
+    const src = this.srcs[id]; if (!src) return;
+    return this.queue(() => this.openDoc(src.data || src.url ? { ...src, id } : { ...src, expect: id }));
+  }
+  goHome = () => {
+    if (document.activeElement) document.activeElement.blur();
+    if (this.docLoaded) { clearTimeout(this.saveT); this.persist(); }
+    const lib = window.SRLib.load();
+    this.setState({ home: true, homeProj: null, homeMsg: '', lib, legacy: window.SRLib.legacy(lib), modal: null, selMenu: null, activeHl: null, tagPick: null, fileMenu: false, saveMenu: false, searchOpen: false, snipR: null, tool: 'select' });
+  };
+  openRecent(f, pid) {
+    if (!f.path) { this.pickFile(); return; }
+    if (pid) { this.openProject(pid, f.id); return; }
+    const tab = this.state.tabs.find(t => t.id === f.id);
+    // already open: show it, on its own board
+    if (tab && f.id === this.state.docId) { this.setState({ home: false, tabs: this.state.tabs.map(t => t.id === f.id ? { ...t, proj: null } : t) }); return; }
+    const had = this.srcs[f.id] || {};
+    this.queue(() => this.openDoc({ data: had.data, name: f.name, path: f.path, expect: f.id, proj: null }));
+  }
+  // every file in the project gets a tab; each is read from disk when first shown
+  openProject(pid, firstId) {
+    const lib = window.SRLib.touchProject(pid), project = lib.projects.find(p => p.id === pid); if (!project) return;
+    const files = project.ids.map(id => lib.files.find(f => f.id === id)).filter(f => f && f.path); if (!files.length) return;
+    const first = files.find(f => f.id === firstId) || [...files].sort((a, b) => (b.openedAt || 0) - (a.openedAt || 0))[0];
+    const tabs = this.state.tabs.map(t => project.ids.includes(t.id) ? { ...t, proj: pid } : t);
+    files.forEach(f => {
+      if (!this.srcs[f.id]) this.srcs[f.id] = { name: f.name, path: f.path };
+      if (!tabs.some(t => t.id === f.id)) tabs.push({ id: f.id, name: f.name, proj: pid });
+    });
+    this.setLib(lib);
+    this.setState({ tabs }, () => {
+      const show = () => { if (this.state.layout === 'read') this.setLayout('split'); };
+      if (first.id === this.state.docId) { this.setState({ home: false }, show); return; }
+      this.openTab(first.id).then(show);
+    });
+  }
+  async addFiles(pid, list) {
+    let failed = 0;
+    this.setState({ homeMsg: 'Adding…' });
+    const pdfjs = this.pdfjs || (this.pdfjs = await import(PDFJS + 'pdf.min.mjs'));
+    pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
+    for (const f of list) {
+      try {
+        const doc = await pdfjs.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+        const id = 'f' + ((doc.fingerprints && doc.fingerprints[0]) || uid());
+        window.SRLib.touch({ id, name: window.SRLib.load().files.some(x => x.id === id) ? undefined : f.name.replace(/\.pdf$/i, ''), path: this.pathOf(f), pages: doc.numPages });
+        await this.saveCover(id, doc);
+        this.setLib(window.SRLib.addToProject(pid, id));
+        doc.destroy();
+      } catch (e) { failed++; }
+    }
+    this.setState({ homeMsg: failed ? `${failed === 1 ? 'One file' : failed + ' files'} couldn't be read.` : '' });
+  }
+  fileInto(id, from, to, move) {
+    const lib = move ? window.SRLib.moveToProject(id, from, to) : window.SRLib.addToProject(to, id);
+    this.setLib(lib);
+    // a tab must not keep showing the board of a folder its file has left
+    this.setState({ tabs: this.state.tabs.map(t => t.id === id && t.proj && !lib.projects.some(p => p.id === t.proj && p.ids.includes(id)) ? { ...t, proj: null } : t) });
+  }
+  homeModel() {
+    const s = this.state, L = window.SRLib;
+    return {
+      lib: s.lib, covers: s.covers, legacy: s.legacy, projectId: s.homeProj, status: s.homeMsg || s.pdfStatus, dropping: s.dropping,
+      openPdf: this.pickFile,
+      openFile: (f, pid) => this.openRecent(f, pid),
+      openProject: pid => this.openProject(pid),
+      showProject: pid => this.setState({ homeProj: pid, homeMsg: '' }),
+      newProject: (fileId, from, move) => { const made = L.createProject('Untitled folder'); this.setLib(made.lib); if (fileId) this.fileInto(fileId, from, made.id, move); this.setState({ homeProj: made.id }); },
+      moveFile: (id, from, to) => this.fileInto(id, from, to, true),
+      renameFile: (id, name) => {
+        const v = name.replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|]/g, '').trim(); if (!v) return;
+        this.setLib(L.rename(id, v));
+        if (this.srcs[id]) this.srcs[id] = { ...this.srcs[id], name: v };
+        this.setState({ tabs: this.state.tabs.map(t => t.id === id ? { ...t, name: v } : t), ...(id === this.state.docId ? { fileName: v } : {}) });
+      },
+      renameProject: (pid, name) => this.setLib(L.renameProject(pid, name)),
+      deleteProject: pid => { this.setLib(L.deleteProject(pid)); this.setState({ homeProj: null, tabs: this.state.tabs.map(t => t.proj === pid ? { ...t, proj: null } : t) }); },
+      addFiles: (pid, list) => this.addFiles(pid, list),
+      addToProject: (pid, id) => this.setLib(L.addToProject(pid, id)),
+      removeFromProject: (pid, id) => { this.setLib(L.removeFromProject(pid, id)); this.setState({ tabs: this.state.tabs.map(t => t.id === id && t.proj === pid ? { ...t, proj: null } : t) }); },
+      forget: id => this.setLib(L.forget(id))
+    };
   }
   pickFile = () => { this.setState({ fileMenu: false }); const el = this.fileRef.current; if (el) el.click(); };
   onOpenFile = e => {
@@ -2073,7 +2233,7 @@ class Component extends DCLogic {
   commitRename = () => {
     if (!this.state.renaming) return;
     const v = this.state.nameDraft.replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|]/g, '').trim();
-    if (v && v !== this.state.fileName) { this.setState({ fileName: v, renaming: false }); this.flash(`Renamed to ${v}.pdf`); }
+    if (v && v !== this.state.fileName) { this.setState({ fileName: v, renaming: false, lib: window.SRLib.rename(this.state.docId, v) }); this.flash(`Renamed to ${v}.pdf`); }
     else this.setState({ renaming: false });
   };
   mdNotes() {
@@ -2155,15 +2315,17 @@ class Component extends DCLogic {
   }
   toBoard(kind, extra) {
     const wasRead = this.state.layout === 'read'; if (wasRead) this.setLayout('split');
-    setTimeout(() => window.dispatchEvent(new CustomEvent('sr-add', { detail: { channel: 'R', kind, extra } })), wasRead ? 120 : 0);
+    const from = { ...this.cardSource(), ...extra };
+    setTimeout(() => window.dispatchEvent(new CustomEvent('sr-add', { detail: { channel: 'R', kind, extra: from } })), wasRead ? 120 : 0);
     this.setState({ paneFocus: 'board' });
     this.flash(kind === 'page' ? 'Page added to the board' : kind === 'image' ? 'Snip added to the board' : 'Excerpt added to the board');
   }
-  excerpt(h) { const c = this.tagOf(h.cat); return { text: h.text, page: h.page, tag: 'y', tagColor: c.deep, tagName: c.name }; }
+  cardSource() { return { srcId: this.state.docId, srcName: (this.state.fileName || 'PDF').slice(0, 40) }; }
+  excerpt(h) { const c = this.tagOf(h.cat); return { ...this.cardSource(), text: h.text, page: h.page, tag: 'y', tagColor: c.deep, tagName: c.name }; }
   pageCard(n) {
     const H = HS[n] || PH, A = this.state.anno;
     const hl = A.hls.filter(h => h.page === n).flatMap(h => { const c = this.tagOf(h.cat); return h.rects.map(r => ({ fx: r.x / PW, fy: r.y / H, fw: r.w / PW, fh: r.h / H, c: c.fill })); });
-    return { page: n, src: this.thumbs && this.thumbs[n], ratio: H / PW, doc: (this.state.fileName || 'PDF').slice(0, 18), hl };
+    return { ...this.cardSource(), page: n, src: this.thumbs && this.thumbs[n], ratio: H / PW, doc: (this.state.fileName || 'PDF').slice(0, 18), hl };
   }
   snipDown = e => {
     if (e.button !== 0) return; e.preventDefault(); e.stopPropagation();
@@ -2201,6 +2363,7 @@ class Component extends DCLogic {
     const tag = e.target && e.target.closest ? e.target.closest('input,textarea,[contenteditable]') : null;
     const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
     if (mod && k === 'o') { e.preventDefault(); this.pickFile(); return; }
+    if (this.state.home || !this.state.docId) { if (k === 'escape' && this.state.docId && !tag) this.setState({ home: false }); return; }
     if (mod && k === 'w') { e.preventDefault(); if (this.state.docId) this.closeTab(this.state.docId); return; }
     if (mod && k === 's') { e.preventDefault(); if (e.shiftKey) this.setState({ modal: 'saveas', saveAs: { name: this.state.fileName, fmt: 'pdf' } }); else this.doSave(); return; }
     if (mod && k === 'f') { e.preventDefault(); const el = this.searchInputRef.current; if (el) { el.focus(); el.select(); } return; }
@@ -2469,7 +2632,8 @@ class Component extends DCLogic {
       closeBody: `${s.fileName ? s.fileName + '.pdf has ' : 'You have '}unsaved changes (${nMarks === 1 ? '1 annotation' : nMarks + ' annotations'}). Your marks are autosaved on this device either way; saving records them as saved, and closing without saving keeps them as an edited draft.`,
       closeSave: () => { this.doSave(); setTimeout(() => window.studyReader && window.studyReader.confirmClose(), 150); },
       closeDiscard: () => { clearTimeout(this.saveT); this.persist(); window.studyReader && window.studyReader.confirmClose(); },
-      hasDoc: !!s.docId, noDoc: !s.docId, emptyTitle: s.pdfStatus ? s.pdfStatus : 'Open a PDF to start reading', dropOverlay: s.dropping && !!s.docId, dropBorder: s.dropping ? 'solid' : 'dashed', dropColor: s.dropping ? 'var(--text)' : 'var(--line-3)',
+      showHome: s.home || !s.docId, homeOn: s.home || !s.docId, homeBg: s.home || !s.docId ? 'var(--surface)' : 'transparent', goHome: this.goHome, home: this.homeModel(),
+      hasDoc: !!s.docId, noDoc: !s.docId, deskOverflow: s.docId ? 'auto' : 'hidden', emptyTitle: s.pdfStatus ? s.pdfStatus : 'Open a PDF to start reading', dropOverlay: s.dropping && !!s.docId && !s.home, dropBorder: s.dropping ? 'solid' : 'dashed', dropColor: s.dropping ? 'var(--text)' : 'var(--line-3)',
       // file
       fileName: s.fileName, renaming: s.renaming, notRenaming: !s.renaming, nameDraft: s.nameDraft, renameRef: this.renameRef,
       startRename: this.startRename, commitRename: this.commitRename, onNameDraft: e => this.setState({ nameDraft: e.target.value }),
@@ -2545,9 +2709,9 @@ class Component extends DCLogic {
       splitDown: this.splitDown, splitReset: () => { this.setState({ boardPct: 48 }); this.savePref({ boardPct: 48 }); setTimeout(() => this.fit(), 50); },
       divDisp: s.layout === 'split' ? 'block' : 'none', divLine: s.dragSplit ? 'var(--text-3)' : 'var(--line)', divGrip: s.dragSplit ? 'var(--text-2)' : 'var(--line-3)', wsSelect: s.dragSplit ? 'none' : 'auto',
       viewerDisp: s.docId && s.layout === 'board' ? 'none' : 'flex', boardDisp: !s.docId || s.layout === 'read' ? 'none' : 'flex', boardFlex: s.layout === 'board' ? '1 1 0' : '0 0 ' + s.boardPct + '%',
-      boardKey: 'studyreader.board:' + s.docId, boardSub: (s.fileName || 'PDF') + '.pdf · drag in thumbnails, highlights and snips',
-      boardNotes: A.stickies.filter(x => (x.text || '').trim()).map(x => { const c = T(x.cat); return { id: x.id, page: x.page, text: x.text, fill: c.fill, deep: c.deep, catName: c.name }; }),
-      boardSnip: () => this.setTool('snip'), boardOpenPage: n => { if (s.layout === 'board') this.setLayout('split'); setTimeout(() => this.goPage(n), s.layout === 'board' ? 160 : 0); },
+      boardKey: this.boardKeyNow(), boardSub: (s.fileName || 'PDF') + '.pdf · drag in thumbnails, highlights and snips',
+      boardNotes: A.stickies.filter(x => (x.text || '').trim()).map(x => { const c = T(x.cat); return { ...this.cardSource(), id: x.id, page: x.page, text: x.text, fill: c.fill, deep: c.deep, catName: c.name }; }),
+      boardSnip: () => this.setTool('snip'), boardOpenPage: (n, srcId) => this.openCardPage(n, srcId),
       boardHint: 'Ctrl-scroll to zoom',
       snipOn: s.tool === 'snip' && !s.locked, snipDown: this.snipDown, hasSnipR: !!s.snipR, snipR: s.snipR || { x: 0, y: 0, w: 0, h: 0 },
       curCatFill: T(s.cat).fill, curCatDeep: T(s.cat).deep, curInk: s.penColor,
@@ -2564,7 +2728,7 @@ class Component extends DCLogic {
       ciNotesLabel: s.clearInk ? (() => { const n = A.stickies.filter(x => x.page === s.clearInk.page).length + A.texts.filter(x => x.page === s.clearInk.page).length; return n ? `Also delete the ${n === 1 ? '1 note' : n + ' notes'} and typed text on this page` : 'Also delete notes on this page (none yet)'; })() : '',
       traySign: pgOn && s.tool === 'sign', hasToast: !!s.toast, toast: s.toast,
       // left
-      tabs: s.tabs.map(t => { const on = t.id === s.docId; return { key: t.id, name: on ? s.fileName : t.name, on, closable: true, bg: on ? 'var(--surface)' : 'transparent', border: on ? 'var(--line)' : 'transparent', color: on ? 'var(--text)' : 'var(--text-2)', fw: on ? 500 : 400, onClick: () => this.switchTab(t.id), onClose: e => { e.stopPropagation(); this.closeTab(t.id); } }; }),
+      tabs: s.tabs.map(t => { const on = t.id === s.docId; return { key: t.id, name: on ? s.fileName : t.name, on, closable: true, bg: on && !s.home ? 'var(--surface)' : 'transparent', border: on && !s.home ? 'var(--line)' : 'transparent', color: on && !s.home ? 'var(--text)' : 'var(--text-2)', fw: on && !s.home ? 500 : 400, onClick: () => this.switchTab(t.id), onClose: e => { e.stopPropagation(); this.closeTab(t.id); } }; }),
       barRef: this.barRef, clusterRef: this.clusterRef, rightRef: this.rightRef, leftColRef: this.leftColRef, barPadL: s.barPadL, barPadR: s.barPadR, onDeskDown: this.onDeskDown, barCols: s.barCols, rightCol: s.barWrap ? '1 / -1' : 'auto', rightJust: s.barWrap ? 'flex-end' : 'normal', showFileCol: s.vw >= 1180 && !!s.docId, curFontShort: { sans: 'Sans', mixed: 'Mixed', serif: 'Serif', mono: 'Mono' }[s.font] || 'Sans', curFontA: F.btn, curFontB: s.font === 'mixed' ? SANS : F.btn, darkTrack: this.isDarkNow(s) ? 'var(--ink)' : 'var(--off)', darkKnob: this.isDarkNow(s) ? 14 : 2, wideBar: s.vw >= 1180, searchMin: s.vw >= 1180 ? 140 : 96,
       ...(() => { const img = s.sigTab === 'draw' ? s.sigPreview : s.sigTab === 'upload' ? s.sigImg : null, isType = s.sigTab === 'type' && !!s.sigName.trim();
         return { pvIsImg: !!img, pvImgEl: img ? React.createElement('img', { src: img, style: { width: '100%', maxHeight: 64, objectFit: 'contain', objectPosition: 'left bottom', display: 'block' } }) : null, pvIsType: isType, pvEmpty: !img && !isType,
@@ -2618,7 +2782,7 @@ class Component extends DCLogic {
       searchPrev: () => this.stepSearch(-1), searchNext: () => this.stepSearch(1),
       searchHits: s.search.hits.map((h, i) => ({ key: h.id, num: pad(h.page), before: h.before, match: h.match, after: h.after, bg: i === s.search.idx ? 'var(--fill)' : 'transparent', onClick: () => { this.setState({ search: { ...s.search, idx: i } }); this.jump(() => this.scrollTo(h.page, h.rects[0].y), { search: true }); } })),
       // right
-      rightOpen: s.right, toggleRight: () => this.setState({ right: !s.right }), rightBtnBg: s.right ? on : off,
+      rightOpen: s.right && !!s.docId, toggleRight: () => { if (s.docId) this.setState({ right: !s.right }); }, rightBtnBg: s.right && s.docId ? on : off,
       tagMenu: s.tagMenu, tagSummary, toggleTagMenu: () => this.setState({ tagMenu: !s.tagMenu }), closeTagMenu: () => this.setState({ tagMenu: false }), nbCount: total === 1 ? '1 mark' : `${total} marks`, filterChips, nbGroups, nbEmpty: !nbGroups.length,
       openTags: () => this.setState({ modal: 'tags' }),
       // tags

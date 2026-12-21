@@ -284,13 +284,14 @@ class Component extends DCLogic {
   rootRef = el => { this.rootEl = el; };
   viewCenter() { return this.toWorld(this.vw() / 2, this.vh() / 2); }
   wrapN(text, font, maxW) { const c = this.ctx(); c.font = font; let n = 0; String(text).split('\n').forEach(par => { let line = ''; par.split(/\s+/).forEach(w => { const t = line ? line + ' ' + w : w; if (c.measureText(t).width > maxW && line) { n++; line = w; } else line = t; }); n++; }); return n; }
-  openPage(p) { if (p && this.props.onOpenPage) this.props.onOpenPage(p); }
+  openPage(p, src) { if (p && this.props.onOpenPage) this.props.onOpenPage(p, src); }
   addCard(kind, ex, at, quiet) {
     ex = ex || {}; let w, hh, data;
     if (kind === 'quote') { w = 240; hh = 30 + this.wrapN('“' + (ex.text || '') + '”', "italic 13.5px Lora, serif", w - 28) * 19.5 + 16; data = { quote: ex.text || '', page: ex.page, tagColor: ex.tagColor, tagName: ex.tagName }; }
     else if (kind === 'page') { w = ex.w || 176; hh = 30 + Math.round((w - 20) * (ex.ratio || 1.3)) + 10; data = { page: ex.page, src: ex.src, ratio: ex.ratio, doc: ex.doc, hl: ex.hl }; }
     else if (kind === 'snip') { w = Math.round(Math.min(340, Math.max(220, ex.cw * 0.75 + 18))); hh = 30 + Math.round(ex.ch * (w - 16) / ex.cw) + 8; data = { snip: ex, page: ex.page }; }
     else { kind = 'image'; w = ex.w || 280; hh = (ex.page ? 30 : 0) + Math.round(w * (ex.ir || 0.75)); data = { src: ex.src, page: ex.page }; }
+    if (ex.srcId) { data.srcId = ex.srcId; data.srcName = ex.srcName; }
     const c = at || this.viewCenter(), id = uid(); hh = Math.round(hh);
     const o = { id, type: 'card', kind, x: Math.round(c.x - w / 2), y: Math.round(c.y - Math.min(hh / 2, 40)), w, h: hh, text: '', ...TXT, size: 'S', ...data };
     this.push(); this.setState(s => ({ objs: [...s.objs, o], sel: [id], selLine: null, tool: 'select' })); this.tellIfInside(o);
@@ -300,7 +301,7 @@ class Component extends DCLogic {
   addNote(rn, at) {
     const ex = this.state.objs.find(o => o.noteId === rn.id); if (ex) { this.setState({ sel: [ex.id], selLine: null }); return; }
     const c = at || this.viewCenter(), id = uid();
-    const o = { id, type: 'sticky', x: Math.round(c.x - 100), y: Math.round(c.y - 85), w: 200, h: 170, text: rn.text || '', fill: STICKY[0], ...TXT, size: 'S', align: 'left', noteId: rn.id, page: rn.page };
+    const o = { id, type: 'sticky', x: Math.round(c.x - 100), y: Math.round(c.y - 85), w: 200, h: 170, text: rn.text || '', fill: STICKY[0], ...TXT, size: 'S', align: 'left', noteId: rn.id, page: rn.page, srcId: rn.srcId };
     this.push(); this.setState(s => ({ objs: [...s.objs, o], sel: [id], selLine: null, tool: 'select' })); this.tellIfInside(o);
   }
   emitTool() {
@@ -736,7 +737,7 @@ class Component extends DCLogic {
     const el = e.target.closest('[data-id]'); if (!el || this.state.tool !== 'select') return;
     if (e.target.closest('[data-editing]')) return;
     const eo = this.state.objs.find(x => x.id === el.getAttribute('data-id')); if (eo && eo.type === 'ink') return;
-    if (eo && eo.type === 'card') { this.openPage(eo.page); return; }
+    if (eo && eo.type === 'card') { this.openPage(eo.page, eo.srcId); return; }
     this.startEdit(el.getAttribute('data-id'), true);
   };
   onWheel(e) {
@@ -817,11 +818,11 @@ class Component extends DCLogic {
       const g = G[o.id], m = this.metrics(o), sel = selSet.has(o.id), ed = s.editing === o.id;
       const r = { blend: 'normal', isCard: false, noteChip: false, id: o.id, x: g.x, y: g.y, w: g.w, h: g.h, zi: o.type === 'section' ? 1 : 3, bg: 'transparent', bd: '0', rad: '0', sh: 'none', svg: false, path: '', sf: 'none', ss: 'none', inset: '0', ai: 'center', jc: 'center', pad: '0', ff: m.ff, fs: m.px, fw: m.fw, lh: m.lh, col: o.link ? '#36549A' : (o.color || '#2B2A55'), deco: [o.strike ? 'line-through' : '', o.link ? 'underline' : ''].join(' ').trim() || 'none', ta: o.align || 'left', ws: 'pre-wrap', link: o.link || '', editing: ed, notEditing: !ed, display: this.display(o), ol: sel ? '1.5px solid #4F6BD8' : 'none', rz: sel && single && !ed && ['sticky', 'shape', 'section', 'thought', 'card'].includes(o.type) };
       r.ports = sel && single && !ed && s.tool === 'select' && o.type !== 'section' && o.type !== 'ink';
-      if (o.noteId) { const nm = (this.props.notes || []).find(n => n.id === o.noteId) || {}; Object.assign(r, { noteChip: true, cPage: o.page || '', jump: () => this.openPage(o.page), nTag: nm.catName || 'Note', nDeep: nm.deep || '#A08A3E', pad: '34px 12px 14px', ai: 'flex-start', jc: 'flex-start', ta: 'left', ntBg: nm.fill || o.fill, ntBd: nm.deep || '#E0CC7E' }); }
+      if (o.noteId) { const nm = (this.props.notes || []).find(n => n.id === o.noteId) || {}; Object.assign(r, { noteChip: true, cPage: o.page || '', jump: () => this.openPage(o.page, o.srcId), nTag: nm.catName || 'Note', nDeep: nm.deep || '#A08A3E', pad: '34px 12px 14px', ai: 'flex-start', jc: 'flex-start', ta: 'left', ntBg: nm.fill || o.fill, ntBd: nm.deep || '#E0CC7E' }); }
       if (o.type === 'card') {
         const k = o.kind, sn = o.snip, sc = sn ? (o.w - 16) / sn.cw : 1;
         Object.assign(r, { bg: '#FFFFFF', bd: '1px solid #E2E2E8', rad: '12px', sh: '0 1px 2px rgba(43,42,85,.06),0 6px 16px rgba(43,42,85,.07)', display: '', isCard: true,
-          hasHead: k !== 'image' || !!o.page, cDot: o.tagColor || '#2B2A55', cLabel: k === 'quote' ? (o.tagName || 'Excerpt') : k === 'page' ? (o.doc ? o.doc + ' · page' : 'Page') : 'Snip', cPage: o.page || '', hasCPage: !!o.page, jump: () => this.openPage(o.page),
+          hasHead: k !== 'image' || !!o.page, cDot: o.tagColor || '#2B2A55', cLabel: (k === 'quote' ? (o.tagName || 'Excerpt') : k === 'page' ? (o.doc ? o.doc + ' · page' : 'Page') : 'Snip') + (k !== 'page' && o.srcName && String(this.props.storageKey).includes(':proj:') ? ' · ' + o.srcName : ''), cPage: o.page || '', hasCPage: !!o.page, jump: () => this.openPage(o.page, o.srcId),
           isQuote: k === 'quote', quote: o.quote || '', isPg: k === 'page', pgH: o.h - 40, pgImg: k === 'page' && !!o.src, pgNo: k === 'page' && !o.src, src: o.src || '',
           hls: k === 'page' ? (o.hl || []).filter(x => x.fx != null).map(x => ({ l: Math.round(x.fx * (o.w - 22)), t: Math.round(x.fy * (o.h - 40)), w: Math.max(2, Math.round(x.fw * (o.w - 22))), h: Math.max(2, Math.round(x.fh * (o.h - 40))), c: x.c })) : [],
           isSnip: k === 'snip' && !!sn, snipH: o.h - 38, snipW: sn ? sn.pw : 0, snipSc: sc, snipTx: sn ? -sn.cx * sc : 0, snipTy: sn ? -sn.cy * sc : 0, snipRef: this.snipRefFor(o),

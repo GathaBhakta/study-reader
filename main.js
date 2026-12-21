@@ -21,7 +21,7 @@ const pdfArgs = argv => argv.slice(app.isPackaged ? 1 : 2).filter(a => /\.pdf$/i
 function sendFile(file) {
   try {
     const data = fs.readFileSync(file);
-    win.webContents.send('open-file', { name: path.basename(file), data: new Uint8Array(data) });
+    win.webContents.send('open-file', { name: path.basename(file), path: path.resolve(file), data: new Uint8Array(data) });
   } catch (e) { /* unreadable file: nothing to open */ }
 }
 function openPaths(files) {
@@ -89,6 +89,11 @@ else {
     });
     // the reader's tab strip doubles as the title bar; keep the native min/max/close buttons in its colours
     ipcMain.on('title-bar', (_e, c) => { if (win && c && typeof c.color === 'string' && typeof c.symbolColor === 'string' && win.setTitleBarOverlay) win.setTitleBarOverlay({ color: c.color, symbolColor: c.symbolColor, height: 39 }); });
+    // reopening from the homescreen: only absolute paths to PDFs
+    ipcMain.handle('read-pdf', async (_e, file) => {
+      if (typeof file !== 'string' || !path.isAbsolute(file) || !/\.pdf$/i.test(file)) return null;
+      try { return new Uint8Array(await fs.promises.readFile(file)); } catch (e) { return null; }
+    });
     ipcMain.on('confirm-close', () => { forceClose = true; if (win) win.close(); });
     ipcMain.on('renderer-ready', () => { rendererReady = true; pending.splice(0).forEach(sendFile); });
     createWindow();

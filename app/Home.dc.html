@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div style="position:absolute;inset:0;overflow:auto;background:var(--desk);color:var(--text);font-family:{{ fUi }}">
+  <div style="max-width:1040px;margin:0 auto;padding:40px 32px 64px;display:flex;flex-direction:column;gap:32px">
+
+    <sc-if value="{{ isAll }}">
+      <div style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap">
+        <div style="flex:1;min-width:240px">
+          <div style="font-family:{{ fDisplay }};font-size:28px;line-height:1.25">{{ title }}</div>
+          <div style="font-size:13.5px;color:var(--text-2);margin-top:4px">{{ subtitle }}</div>
+        </div>
+        <button onClick="{{ newProject }}" style="height:42px;padding:0 18px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer" style-hover="background:var(--fill)"><i class="ph ph-folder-plus" style="font-size:18px"></i>New folder</button>
+        <button onClick="{{ openPdf }}" style="height:42px;padding:0 18px;display:flex;align-items:center;gap:10px;border:0;border-radius:12px;background:var(--ink);color:var(--on-ink);cursor:pointer" style-hover="background:var(--ink-hover)">Open PDF…<span style="font-family:{{ fMono }};font-size:11px;opacity:.7">Ctrl O</span></button>
+      </div>
+
+      <sc-if value="{{ hasProjects }}">
+        <section>
+          <h2 style="margin:0 0 12px;font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2)">Folders</h2>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px">
+            <sc-for list="{{ projects }}" as="p">
+              <div style="position:relative;display:flex;flex-direction:column">
+                <sc-if value="{{ p.viewing }}">
+                  <button onClick="{{ p.onClick }}" onContextMenu="{{ p.onContext }}" title="Right-click for options" style="flex:1;display:flex;flex-direction:column;gap:10px;padding:16px;text-align:left;border:1px solid var(--line);border-radius:16px;background:var(--surface);cursor:pointer" style-hover="border-color:var(--line-3)">
+                    <i class="ph ph-folder-simple" style="font-size:24px;color:var(--ink)"></i>
+                    <span style="font-family:{{ fDisplay }};font-size:17px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">{{ p.name }}</span>
+                    <span style="font-size:12px;color:var(--text-3)">{{ p.meta }}</span>
+                  </button>
+                </sc-if>
+                <sc-if value="{{ p.editing }}">
+                  <div style="flex:1;display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid var(--line-3);border-radius:16px;background:var(--surface)">
+                    <i class="ph ph-folder-simple" style="font-size:24px;color:var(--ink)"></i>
+                    <input ref="{{ editRef }}" value="{{ editValue }}" onInput="{{ onEdit }}" onChange="{{ onEdit }}" onBlur="{{ commitEdit }}" onKeyDown="{{ editKey }}" aria-label="Folder name" style="width:100%;min-width:0;height:36px;padding:0 10px;border:1px solid var(--ink);border-radius:9px;background:var(--surface)">
+                    <span style="font-size:12px;color:var(--text-3)">{{ p.meta }}</span>
+                  </div>
+                </sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </section>
+      </sc-if>
+    </sc-if>
+
+    <sc-if value="{{ isProject }}">
+      <div>
+        <button onClick="{{ back }}" style="display:flex;align-items:center;gap:6px;height:32px;padding:0 10px 0 4px;margin-bottom:8px;border:0;border-radius:8px;background:transparent;cursor:pointer;color:var(--text-2)" style-hover="background:var(--sel)"><i class="ph ph-caret-left" style="font-size:16px"></i>Home</button>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <input ref="{{ nameRef }}" value="{{ nameValue }}" onInput="{{ onName }}" onChange="{{ onName }}" onBlur="{{ commitName }}" onKeyDown="{{ nameKey }}" aria-label="Folder name" style="flex:1;min-width:240px;height:44px;padding:0 10px;margin-left:-10px;border:1px solid transparent;border-radius:10px;background:transparent;font-family:{{ fDisplay }};font-size:28px" style-hover="border-color:var(--line)">
+          <button onClick="{{ addFiles }}" style="height:42px;padding:0 18px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer" style-hover="background:var(--fill)"><i class="ph ph-plus" style="font-size:16px"></i>Add PDFs…</button>
+          <sc-if value="{{ canOpen }}">
+            <button onClick="{{ openProject }}" style="height:42px;padding:0 18px;border:0;border-radius:12px;background:var(--ink);color:var(--on-ink);cursor:pointer" style-hover="background:var(--ink-hover)">Open folder</button>
+          </sc-if>
+        </div>
+        <div style="font-size:13px;color:var(--text-2);margin-top:6px">Files in a folder open together and share one board.</div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ hasStatus }}">
+      <div role="status" style="padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface)">{{ status }}</div>
+    </sc-if>
+
+    <sc-if value="{{ empty }}">
+      <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:48px 24px;border:1.5px {{ dropBorder }} {{ dropColor }};border-radius:24px;background:var(--surface)">
+        <i class="ph ph-file-pdf" style="font-size:32px;color:var(--ink)"></i>
+        <div style="font-family:{{ fDisplay }};font-size:20px">{{ emptyTitle }}</div>
+        <div style="font-size:13.5px;line-height:1.6;color:var(--text-2);max-width:360px">{{ emptyBody }}</div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ hasRows }}">
+      <section>
+        <h2 style="margin:0 0 12px;font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2)">{{ listTitle }}</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,300px);gap:16px;border:1.5px dashed {{ listBorder }};border-radius:18px">
+          <sc-for list="{{ rows }}" as="r">
+            <div class="sr-card" onContextMenu="{{ r.onContext }}" style="min-width:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;background:var(--surface)">
+              <button class="sr-frame" onClick="{{ r.onOpen }}" title="{{ r.tip }}" aria-label="{{ r.openLabel }}" style="display:block;position:relative;margin:8px 8px 0;aspect-ratio:12/5;overflow:hidden;padding:0;border:0;border-radius:10px;background:var(--fill);cursor:pointer">
+                <sc-if value="{{ r.hasCover }}"><img src="{{ r.cover }}" alt="" style="position:absolute;left:7%;top:14%;width:86%;height:auto;border-radius:4px;background:#fff;box-shadow:0 4px 14px rgba(20,20,40,.14)"></sc-if>
+                <sc-if value="{{ r.noCover }}"><span style="position:absolute;inset:0;display:grid;place-items:center"><i class="ph ph-file-pdf" style="font-size:36px;color:var(--text-3)"></i></span></sc-if>
+              </button>
+              <div style="display:flex;flex-direction:column;gap:2px;padding:8px 10px 10px;min-width:0">
+                <sc-if value="{{ r.editing }}"><input ref="{{ editRef }}" value="{{ editValue }}" onInput="{{ onEdit }}" onChange="{{ onEdit }}" onBlur="{{ commitEdit }}" onKeyDown="{{ editKey }}" aria-label="File name" style="width:100%;min-width:0;height:30px;padding:0 8px;border:1px solid var(--ink);border-radius:8px;background:var(--surface)"></sc-if>
+                <sc-if value="{{ r.viewing }}"><span title="{{ r.name }}" style="height:30px;line-height:30px;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span></sc-if>
+                <span title="{{ r.tip }}" style="font-size:12px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.meta }}</span>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+    </sc-if>
+
+  </div>
+  <input ref="{{ addRef }}" type="file" accept="application/pdf,.pdf" multiple="{{ many }}" onChange="{{ onAdd }}" style="display:none">
+  <sc-if value="{{ menuOpen }}">
+    <div onClick="{{ closeMenu }}" onContextMenu="{{ closeMenu }}" style="position:fixed;inset:0;z-index:60"></div>
+    <div role="menu" style="position:fixed;left:{{ menuX }}px;top:{{ menuY }}px;z-index:61;width:220px;max-height:300px;overflow:auto;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 14px 36px rgba(20,20,40,.22)">
+      <sc-for list="{{ menuItems }}" as="m">
+        <button role="menuitem" onClick="{{ m.onClick }}" style="width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;text-align:left;border:0;border-top:1px solid {{ m.rule }};border-radius:8px;background:transparent;cursor:pointer;color:{{ m.color }}" style-hover="background:var(--fill)"><i class="ph {{ m.icon }}" style="font-size:16px;flex:none"></i><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">{{ m.label }}</span><sc-if value="{{ m.more }}"><i class="ph ph-caret-right" style="font-size:12px;flex:none"></i></sc-if></button>
+      </sc-for>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { menu: null, draft: null, edit: null };
+  addRef = React.createRef();
+  editRef = React.createRef();
+  nameRef = React.createRef();
+
+  componentDidMount() {
+    // Escape closes the menu before the reader can act on it
+    this.onKey = e => { if (e.key === 'Escape' && this.state.menu) { e.preventDefault(); e.stopPropagation(); this.setState({ menu: null }); } };
+    this.onAway = () => { if (this.state.menu) this.setState({ menu: null }); };
+    window.addEventListener('keydown', this.onKey, true); window.addEventListener('resize', this.onAway); window.addEventListener('blur', this.onAway);
+  }
+  componentWillUnmount() { window.removeEventListener('keydown', this.onKey, true); window.removeEventListener('resize', this.onAway); window.removeEventListener('blur', this.onAway); }
+  openMenu(e, kind, id) {
+    e.preventDefault(); e.stopPropagation();
+    let x = e.clientX, y = e.clientY;
+    // the keyboard's menu key has no pointer position
+    if (!x && !y) { const r = e.target.getBoundingClientRect(); x = r.left + 24; y = r.top + 24; }
+    this.setState({ menu: { kind, id, x, y, page: 'main', confirm: false } });
+  }
+  items(h, lib, project, files) {
+    const m = this.state.menu; if (!m) return [];
+    const close = () => this.setState({ menu: null });
+    const item = (key, icon, label, run, extra) => ({ key, icon, label, color: 'var(--text)', rule: 'transparent', more: false, onClick: () => { close(); run(); }, ...extra });
+    const stay = (key, icon, label, next, extra) => ({ ...item(key, icon, label, () => {}, extra), onClick: () => this.setState({ menu: { ...m, ...next } }) });
+    const danger = { color: 'var(--danger)', rule: 'var(--line-2)' };
+
+    if (m.kind === 'folder') {
+      const p = lib.projects.find(x => x.id === m.id); if (!p) return [];
+      return [
+        item('open', 'ph-folder-open', 'Open', () => h.showProject(p.id)),
+        item('rename', 'ph-pencil-simple', 'Rename', () => this.startEdit('p:' + p.id, p.name)),
+        m.confirm ? item('delete', 'ph-trash', 'Click again to delete', () => h.deleteProject(p.id), danger) : stay('delete', 'ph-trash', 'Delete folder', { confirm: true }, danger)
+      ];
+    }
+
+    const f = files.find(x => x.id === m.id); if (!f) return [];
+    if (m.page !== 'main') {
+      const move = m.page === 'move', from = project && project.id;
+      return [
+        stay('back', 'ph-caret-left', move ? 'Move to folder' : 'Copy to folder', { page: 'main' }),
+        ...lib.projects.filter(p => !p.ids.includes(f.id) || (move && p.id !== from)).map(p => item(p.id, 'ph-folder-simple', p.name, () => move ? h.moveFile(f.id, from, p.id) : h.addToProject(p.id, f.id))),
+        item('new', 'ph-plus', 'New folder', () => { this.wantFocus = this.nameRef; this.setState({ draft: null }); h.newProject(f.id, from, move); })
+      ];
+    }
+    const lost = !f.path;
+    return [
+      item('open', lost ? 'ph-magnifying-glass' : 'ph-file-pdf', lost ? 'Locate file…' : 'Open', () => h.openFile(f, project && project.id)),
+      item('rename', 'ph-pencil-simple', 'Rename', () => this.startEdit('f:' + f.id, f.name)),
+      ...(lost ? [] : [
+        stay('move', 'ph-folder-simple', 'Move to folder', { page: 'move' }, { more: true }),
+        stay('copy', 'ph-copy', 'Copy to folder', { page: 'copy' }, { more: true })
+      ]),
+      project ? item('remove', 'ph-trash', 'Remove from folder', () => h.removeFromProject(project.id, f.id), danger)
+              : item('remove', 'ph-trash', 'Remove from Recent', () => h.forget(f.id), danger)
+    ];
+  }
+
+  // focus a rename field once it exists
+  componentDidUpdate() {
+    const ref = this.wantFocus; if (!ref) return;
+    const el = ref.current; if (el && el.isConnected) { this.wantFocus = null; el.focus(); el.select(); }
+  }
+  startEdit(key, value) { this.wantFocus = this.editRef; this.cancelled = false; this.setState({ menu: null, edit: { key, value } }); }
+  endEdit() {
+    const edit = this.state.edit, h = this.props.home; if (!edit) return;
+    this.setState({ edit: null });
+    const value = edit.value.trim(), id = edit.key.slice(2);
+    if (this.cancelled || !value) return;
+    if (edit.key[0] === 'f') h.renameFile(id, value); else h.renameProject(id, value);
+  }
+
+  ago(t) {
+    if (!t) return '';
+    const d = new Date(t), now = new Date(), days = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / 864e5);
+    if (days <= 0) return 'Today';
+    if (days === 1) return 'Yesterday';
+    if (days < 7) return days + ' days ago';
+    return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) });
+  }
+  count(n) { return n === 1 ? '1 PDF' : n + ' PDFs'; }
+
+  renderVals() {
+    const h = this.props.home || {}, lib = h.lib || { files: [], projects: [] };
+    const project = lib.projects.find(p => p.id === h.projectId) || null;
+    const byId = {}; lib.files.forEach(f => { byId[f.id] = f; });
+    const files = project ? project.ids.map(id => byId[id]).filter(Boolean) : [...lib.files, ...(h.legacy || [])].sort((a, b) => (b.openedAt || 0) - (a.openedAt || 0));
+    const rows = files.map(f => {
+      const lost = !f.path;
+      return {
+        key: f.id, openLabel: 'Open ' + f.name, editing: this.state.edit?.key === 'f:' + f.id, viewing: this.state.edit?.key !== 'f:' + f.id, name: f.name, tip: (f.path || 'Choose this file to bring its marks back') + ' · right-click for options',
+        meta: lost ? 'Click to locate the file' : [f.pages ? (f.pages === 1 ? '1 page' : f.pages + ' pages') : '', this.ago(f.openedAt)].filter(Boolean).join(' · '),
+        cover: (h.covers || {})[f.id], hasCover: !!(h.covers || {})[f.id], noCover: !(h.covers || {})[f.id],
+        onOpen: () => h.openFile(f, project && project.id),
+        onContext: e => this.openMenu(e, 'file', f.id)
+      };
+    });
+    const commit = () => { const v = (this.state.draft || '').trim(); this.setState({ draft: null }); if (project && v && v !== project.name) h.renameProject(project.id, v); };
+    return {
+      fUi: this.props.uiFont, fDisplay: this.props.displayFont, fMono: this.props.monoFont,
+      isAll: !project, isProject: !!project,
+      title: rows.length || lib.projects.length ? 'Pick up where you left off' : 'Welcome to Study Reader',
+      subtitle: 'Your files, marks and boards stay on this device.',
+      newProject: () => { this.wantFocus = this.nameRef; this.setState({ draft: null }); h.newProject(); },
+      editRef: this.editRef, editValue: this.state.edit?.value ?? '', onEdit: e => this.setState({ edit: { ...this.state.edit, value: e.target.value } }), commitEdit: () => this.endEdit(),
+      editKey: e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { e.stopPropagation(); this.cancelled = true; e.target.blur(); } },
+      nameRef: this.nameRef, openPdf: h.openPdf, back: () => { this.setState({ draft: null }); h.showProject(null); },
+      hasProjects: lib.projects.length > 0,
+      projects: lib.projects.map(p => ({ editing: this.state.edit?.key === 'p:' + p.id, viewing: this.state.edit?.key !== 'p:' + p.id, onContext: e => this.openMenu(e, 'folder', p.id), key: p.id, name: p.name, meta: [this.count(p.ids.length), this.ago(p.at)].filter(Boolean).join(' · '), onClick: () => { this.setState({ menu: null, draft: null }); h.showProject(p.id); } })),
+      nameValue: this.state.draft ?? (project ? project.name : ''), onName: e => this.setState({ draft: e.target.value }), commitName: commit,
+      nameKey: e => { if (e.key === 'Enter') e.target.blur(); },
+      canOpen: !!project && rows.length > 0, openProject: () => h.openProject(project.id),
+      addFiles: () => this.addRef.current && this.addRef.current.click(), addRef: this.addRef, many: true,
+      onAdd: e => { const list = [...(e.target.files || [])]; e.target.value = ''; if (project && list.length) h.addFiles(project.id, list); },
+      hasStatus: !!h.status, status: h.status,
+      empty: !rows.length, hasRows: rows.length > 0, rows,
+      emptyTitle: project ? 'Add the PDFs for this folder' : 'Open a PDF to start reading',
+      emptyBody: project ? 'Drop them here or use Add PDFs. They will share one board.' : 'Drop a PDF anywhere in this window. It will be waiting here next time.',
+      listTitle: project ? 'Files' : 'Recent',
+      menuOpen: !!this.state.menu, menuItems: this.items(h, lib, project, files), closeMenu: e => { e.preventDefault(); this.setState({ menu: null }); },
+      menuX: this.state.menu ? Math.max(8, Math.min(this.state.menu.x, window.innerWidth - 232)) : 0, menuY: this.state.menu ? Math.max(48, Math.min(this.state.menu.y, window.innerHeight - 260)) : 0,
+      dropBorder: h.dropping ? 'dashed' : 'solid', dropColor: h.dropping ? 'var(--text)' : 'var(--line-3)', listBorder: h.dropping ? 'var(--text)' : 'transparent',
+    };
+  }
+}
+</script>
+</body>
+</html>
